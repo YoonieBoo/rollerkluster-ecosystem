@@ -23,9 +23,10 @@ import {
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { initials, statusLabel, statusTone, TierBadge } from '@/lib/platform-utils';
+import { initials, statusTone, TierBadge } from '@/lib/platform-utils';
 import { useUiStore } from '@/lib/ui-store';
-import { useStatusText, useT } from '@/lib/language-context';
+import { useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
+import { useBrandT } from '@/lib/translations-brand';
 import {
   SUPPORTED_SUBMISSION_PLATFORMS,
   getMonthYear,
@@ -43,9 +44,14 @@ import {
 export default function Dashboard() {
   const { creators, campaigns, engagements } = useApp();
   const { activeRole } = useUiStore();
+  const bt = useBrandT();
+  const statusText = useStatusText();
+  const categoryLabel = useCategoryLabel();
 
   const approvedCreators = creators.filter(c => c.approvalStatus === 'approved');
-  const pendingCreators = creators.filter(c => c.approvalStatus === 'pending');
+  // Signed-up creators are all loaded as approvalStatus 'approved', so the
+  // real review state is verificationStatus (this count was always 0).
+  const pendingCreators = creators.filter(c => c.verificationStatus === 'pending_review' || c.approvalStatus === 'pending');
   const activeEngagements = engagements.filter(e => e.status === 'matched' || e.status === 'in_discussion' || e.status === 'active');
   const onboardedCreators = approvedCreators.filter(creator =>
     isValidUuid(creator.id) && creator.trainingCompleted.includes('Creator onboarding'),
@@ -65,19 +71,19 @@ export default function Dashboard() {
 
   const nextSteps = [
     {
-      label: 'Creator applications',
+      label: bt.stepApplications,
       value: pendingCreators.length,
       href: '/admin',
       icon: UserCheck,
     },
     {
-      label: 'Campaign matches',
+      label: bt.stepMatches,
       value: campaignsNeedingMatches.length,
       href: '/campaigns',
       icon: Users,
     },
     {
-      label: 'Active collaborations',
+      label: bt.stepActive,
       value: activeEngagements.length,
       href: '/campaigns',
       icon: ClipboardCheck,
@@ -91,8 +97,8 @@ export default function Dashboard() {
         <div className="page-wrap">
           <header className="page-header">
             <div>
-              <h1 className="page-title mt-2">Brand Campaign Hub</h1>
-              <p className="page-description mt-2">Find creators, send campaign offers, and monitor creator collaborations.</p>
+              <h1 className="page-title mt-2">{bt.homeTitle}</h1>
+              <p className="page-description mt-2">{bt.homeSub}</p>
             </div>
           </header>
 
@@ -119,8 +125,8 @@ export default function Dashboard() {
             <div className="panel overflow-hidden">
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
                 <div>
-                  <h2 className="section-heading">Recommended creators</h2>
-                  <p className="section-subtitle">Onboarded creators with the largest connected social audiences.</p>
+                  <h2 className="section-heading">{bt.recommendedCreators}</h2>
+                  <p className="section-subtitle">{bt.recommendedSub}</p>
                 </div>
                 <ShieldCheck className="size-5 text-primary" />
               </div>
@@ -133,7 +139,7 @@ export default function Dashboard() {
                           <p className="truncate text-sm font-semibold">{creator.name}</p>
                           {creator.verified && <CheckCircle2 className="size-3.5 shrink-0 text-primary" />}
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground">{creator.niche} · {formatFollowerCount(getCreatorFollowerCount(creator))} followers</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{categoryLabel(creator.niche)} · {bt.followersCount(formatFollowerCount(getCreatorFollowerCount(creator)))}</p>
                         <div className="mt-3">
                           <TierBadge tier={creator.badge} verified={creator.verified} brandView />
                         </div>
@@ -146,10 +152,11 @@ export default function Dashboard() {
 
             <div className="panel overflow-hidden">
               <div className="border-b border-border px-5 py-4">
-                <h2 className="section-heading">Recent activity</h2>
-                <p className="section-subtitle">Latest creator and campaign movement.</p>
+                <h2 className="section-heading">{bt.recentActivity}</h2>
+                <p className="section-subtitle">{bt.recentActivitySub}</p>
               </div>
               <div className="divide-y divide-border">
+                {recentlyActive.length === 0 && <div className="px-5 py-8 text-sm text-muted-foreground">{bt.noActivity}</div>}
                 {recentlyActive.map(engagement => {
                   const creator = creators.find(c => c.id === engagement.creatorId);
                   const campaign = campaigns.find(c => c.id === engagement.campaignId);
@@ -158,12 +165,16 @@ export default function Dashboard() {
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{creator ? initials(creator.name) : 'CR'}</div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">{creator?.name} matched to {campaign?.brand}</p>
+                          <p className="truncate text-sm font-semibold">
+                            {engagement.status === 'requested'
+                              ? bt.askedToJoin(creator?.name ?? '—', campaign?.title ?? '—')
+                              : bt.matchedTo(creator?.name ?? '—', campaign?.brand ?? '—')}
+                          </p>
                           <p className="truncate text-xs text-muted-foreground">{campaign?.title}</p>
                         </div>
                       </div>
-                      <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusLabel(engagement.status)}</Badge>
-                      <p className="text-sm font-semibold text-muted-foreground md:text-right">{engagement.matchScore > 0 ? `${engagement.matchScore}% fit` : '—'}</p>
+                      <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
+                      <p className="text-sm font-semibold text-muted-foreground md:text-right">{engagement.matchScore > 0 ? bt.fit(engagement.matchScore) : '—'}</p>
                     </Link>
                   );
                 })}

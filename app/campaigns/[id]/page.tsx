@@ -13,12 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, CheckCircle2, Clock, Mail, MessageSquare, Plus, UserX, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { initials, statusLabel, statusTone } from '@/lib/platform-utils';
+import { initials, statusTone } from '@/lib/platform-utils';
 import { useUiStore } from '@/lib/ui-store';
-import { SUPPORTED_SUBMISSION_PLATFORMS, submissionStatusLabel, type SubmissionPlatform } from '@/lib/creator-performance';
+import { SUPPORTED_SUBMISSION_PLATFORMS, type SubmissionPlatform } from '@/lib/creator-performance';
 import type { Campaign, Creator, Engagement, Submission } from '@/lib/mock-data';
 import { hasSupabaseConfig, isValidUuid } from '@/lib/supabase-data';
-import { formatBaht, useStatusText, useT } from '@/lib/language-context';
+import { formatBaht, useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
+import { useBrandT } from '@/lib/translations-brand';
 
 function getCampaignFitScore(creator: Creator, campaign: Campaign) {
   const nicheFit = campaign.targetNiches.includes(creator.niche) ? 35 : 0;
@@ -50,6 +51,9 @@ export default function CampaignDetail() {
   const campaignId = params.id as string;
 
   const t = useT();
+  const bt = useBrandT();
+  const statusText = useStatusText();
+  const categoryLabel = useCategoryLabel();
   const campaign = campaigns.find(c => c.id === campaignId);
   const campaignEngagements = engagements.filter(e => e.campaignId === campaignId);
 
@@ -115,7 +119,7 @@ export default function CampaignDetail() {
         <div className="page-wrap">
           <Link href="/campaigns" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
             <ArrowLeft className="size-4" />
-            Back to campaigns
+            {bt.backToCampaigns}
           </Link>
 
           <section className="panel mb-6 overflow-hidden">
@@ -124,30 +128,29 @@ export default function CampaignDetail() {
                 <div>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <h1 className="page-title">{campaign.title}</h1>
-                    <Badge variant="outline" className={cn('rounded-full', statusTone(campaign.status))}>{statusLabel(campaign.status)}</Badge>
+                    <Badge variant="outline" className={cn('rounded-full', statusTone(campaign.status))}>{statusText(campaign.status)}</Badge>
                   </div>
                   <p className="text-sm font-semibold text-primary">{campaign.brand}</p>
                   <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
                 </div>
-                {campaign.status === 'draft' ? (
-                  <Button className="bg-primary text-white hover:bg-primary/90">Approve request</Button>
-                ) : (
+                {/* (A dead "Approve request" button used to show here for drafts.) */}
+                {suggestedCreators.length > 0 && (
                   <Button
                     className="bg-primary text-white hover:bg-primary/90"
-                    onClick={() => suggestedCreators[0] && void runAction(() => createEngagement(campaign.id, suggestedCreators[0].id, 84, fee))}
+                    onClick={() => void runAction(() => createEngagement(campaign.id, suggestedCreators[0].id, getCampaignFitScore(suggestedCreators[0], campaign), fee))}
                   >
                     <Plus className="size-4" />
-                    Invite top creator
+                    {bt.inviteTopCreator}
                   </Button>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-4">
-              <HeroMetric label="Budget" value={`$${(campaign.budget / 1000).toFixed(0)}K`} />
-              <HeroMetric label="Pending invites" value={suggestedEngagements.length + discussionEngagements.length} />
-              <HeroMetric label="Accepted" value={acceptedCount} />
-              <HeroMetric label="End date" value={new Date(campaign.endDate).toLocaleDateString()} />
+              <HeroMetric label={bt.budget} value={formatBaht(campaign.budget)} />
+              <HeroMetric label={bt.pendingInvites} value={suggestedEngagements.length + discussionEngagements.length} />
+              <HeroMetric label={bt.accepted} value={acceptedCount} />
+              <HeroMetric label={bt.endDate} value={new Date(campaign.endDate).toLocaleDateString()} />
             </div>
           </section>
 
@@ -156,8 +159,8 @@ export default function CampaignDetail() {
               <div className="panel p-5">
                 <div className="mb-4 flex items-center justify-between gap-4">
                   <div>
-                    <h2 className="section-heading">Matching progress</h2>
-                    <p className="section-subtitle">Accepted creator coverage for this campaign brief.</p>
+                    <h2 className="section-heading">{bt.matchingProgress}</h2>
+                    <p className="section-subtitle">{bt.matchingProgressSub}</p>
                   </div>
                   <span className="text-sm font-semibold">{completion}%</span>
                 </div>
@@ -168,26 +171,24 @@ export default function CampaignDetail() {
 
               <div className="panel flex flex-col gap-3 p-5 sm:flex-row sm:items-end sm:justify-between">
                 <label className="grid gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground">Creator fee (THB)</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">{bt.feeLabel}</span>
                   <Input
                     value={feeInput}
                     onChange={(event) => setFeeInput(event.target.value)}
-                    placeholder="e.g. 3000"
+                    placeholder={bt.feePlaceholder}
                     inputMode="decimal"
                     className="h-10 w-48 bg-white"
                   />
                 </label>
-                <p className="max-w-md text-xs text-muted-foreground">
-                  Applied to invites you send and join requests you accept from this page. Creators see it on their Invites and Revenue tabs.
-                </p>
+                <p className="max-w-md text-xs text-muted-foreground">{bt.feeHelp}</p>
               </div>
               {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{actionError}</p>}
 
               {joinRequests.length > 0 && (
                 <div className="panel overflow-hidden">
                   <div className="border-b border-border px-5 py-4">
-                    <h2 className="section-heading">Join requests</h2>
-                    <p className="section-subtitle">Creators asking to join this campaign. Accept to add them, or reject.</p>
+                    <h2 className="section-heading">{bt.joinRequests}</h2>
+                    <p className="section-subtitle">{bt.joinRequestsSub}</p>
                   </div>
                   <div className="divide-y divide-border">
                     {joinRequests.map(engagement => {
@@ -199,16 +200,16 @@ export default function CampaignDetail() {
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold">{creator?.name ?? 'Creator'}</p>
                               <p className="truncate text-xs text-muted-foreground">
-                                {creator ? `${creator.niche} · ${getCampaignFitScore(creator, campaign)}% fit` : ''}
+                                {creator ? `${categoryLabel(creator.niche)} · ${bt.fit(getCampaignFitScore(creator, campaign))}` : ''}
                               </p>
                             </div>
                           </Link>
                           <div className="flex gap-2">
                             <Button variant="outline" size="sm" className="h-8 border-border bg-white text-xs" onClick={() => void runAction(() => updateEngagementStatus(engagement.id, 'declined'))}>
-                              Reject
+                              {bt.reject}
                             </Button>
                             <Button size="sm" className="h-8 bg-primary text-xs text-white" onClick={() => void runAction(() => updateEngagementStatus(engagement.id, 'accepted', fee))}>
-                              Accept{fee !== undefined ? ` · ${formatBaht(fee)}` : ''}
+                              {bt.acceptBtn}{fee !== undefined ? ` · ${formatBaht(fee)}` : ''}
                             </Button>
                           </div>
                         </div>
@@ -219,53 +220,53 @@ export default function CampaignDetail() {
               )}
 
               <AssignmentSection
-                title="Active assignments"
+                title={bt.activeAssignments}
                 icon={<CheckCircle2 className="size-4" />}
                 items={confirmedEngagements}
                 creators={creators}
-                action="Mark complete"
+                action={bt.markComplete}
                 onAction={(engagementId) => updateEngagementStatus(engagementId, 'completed')}
               />
               <AssignmentSection
-                title="Accepted invites"
+                title={bt.acceptedInvites}
                 icon={<CheckCircle2 className="size-4" />}
                 items={acceptedEngagements}
                 creators={creators}
-                action="Start work"
+                action={bt.startWork}
                 primary
                 onAction={(engagementId) => updateEngagementStatus(engagementId, 'active')}
               />
               <AssignmentSection
-                title="In discussion"
+                title={bt.inDiscussion}
                 icon={<Clock className="size-4" />}
                 items={discussionEngagements}
                 creators={creators}
-                action="Start work"
+                action={bt.startWork}
                 onAction={(engagementId) => updateEngagementStatus(engagementId, 'active')}
               />
               <AssignmentSection
-                title="Pending invitations"
+                title={bt.pendingInvitations}
                 icon={<Users className="size-4" />}
                 items={suggestedEngagements}
                 creators={creators}
-                action="Start discussion"
+                action={bt.startDiscussion}
                 primary
                 onAction={(engagementId) => updateEngagementStatus(engagementId, 'in_discussion')}
               />
               <AssignmentSection
-                title="Declined invites"
+                title={bt.declinedInvites}
                 icon={<UserX className="size-4" />}
                 items={declinedEngagements}
                 creators={creators}
-                action="Reopen"
+                action={bt.reopen}
                 onAction={(engagementId) => updateEngagementStatus(engagementId, 'matched')}
               />
 
               {suggestedCreators.length > 0 && (
                 <div className="panel overflow-hidden">
                   <div className="border-b border-border px-5 py-4">
-                    <h2 className="section-heading">Creator suggestions</h2>
-                    <p className="section-subtitle">All signed-up creators who are not assigned yet, sorted by brief fit.</p>
+                    <h2 className="section-heading">{bt.creatorSuggestions}</h2>
+                    <p className="section-subtitle">{bt.suggestionsSub}</p>
                   </div>
                   <div className="divide-y divide-border">
                     {suggestedCreators.map(creator => (
@@ -274,10 +275,10 @@ export default function CampaignDetail() {
                           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(creator.name)}</div>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold">{creator.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{creator.niche} · {creator.reputationScore} readiness score · {getCampaignFitScore(creator, campaign)}% fit</p>
+                            <p className="truncate text-xs text-muted-foreground">{categoryLabel(creator.niche)} · {bt.readinessScore(creator.reputationScore)} · {bt.fit(getCampaignFitScore(creator, campaign))}</p>
                           </div>
                         </Link>
-                        <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => void runAction(() => createEngagement(campaign.id, creator.id, Math.min(96, creator.reputationScore), fee))}>Send invite</Button>
+                        <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => void runAction(() => createEngagement(campaign.id, creator.id, getCampaignFitScore(creator, campaign), fee))}>{bt.sendInvite}</Button>
                       </div>
                     ))}
                   </div>
@@ -288,22 +289,22 @@ export default function CampaignDetail() {
 
               {campaignEngagements.length === 0 && (
                 <div className="panel p-8 text-center">
-                  <p className="text-sm font-semibold">No creator assignments yet</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Add creators based on category, platform fit, and readiness.</p>
+                  <p className="text-sm font-semibold">{bt.noAssignments}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{bt.noAssignmentsSub}</p>
                 </div>
               )}
             </section>
 
             <aside className="space-y-6">
-              <BriefPanel title="Creator requirements" items={campaign.requirements} />
-              <BriefPanel title="Campaign goals" items={campaign.goals} />
+              <BriefPanel title={bt.creatorRequirements} items={campaign.requirements} />
+              <BriefPanel title={bt.campaignGoals} items={campaign.goals} />
               <div className="panel p-5">
-                <h2 className="section-heading">Engagement scope</h2>
+                <h2 className="section-heading">{bt.engagementScope}</h2>
                 <div className="mt-4 space-y-4">
-                  <TagGroup label="Categories" items={campaign.targetNiches} />
-                  <TagGroup label="Platforms" items={campaign.targetPlatforms} />
+                  <TagGroup label={bt.categories} items={campaign.targetNiches.map(categoryLabel)} />
+                  <TagGroup label={bt.platforms} items={campaign.targetPlatforms} />
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground">Content type</p>
+                    <p className="text-xs font-semibold text-muted-foreground">{bt.contentType}</p>
                     <p className="mt-1 text-sm font-semibold">{campaign.contentType}</p>
                   </div>
                 </div>
@@ -805,6 +806,8 @@ function AssignmentSection({
   onAction?: (engagementId: string) => void;
   primary?: boolean;
 }) {
+  const bt = useBrandT();
+  const statusText = useStatusText();
   if (items.length === 0) return null;
 
   return (
@@ -822,10 +825,10 @@ function AssignmentSection({
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{creator ? initials(creator.name) : 'CR'}</div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{creator?.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{creator?.niche}{engagement.matchScore > 0 ? ` · ${engagement.matchScore}% fit` : ''}</p>
+                  <p className="truncate text-xs text-muted-foreground">{creator?.niche}{engagement.matchScore > 0 ? ` · ${bt.fit(engagement.matchScore)}` : ''}</p>
                 </div>
               </Link>
-              <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusLabel(engagement.status)}</Badge>
+              <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
               <Button variant={primary ? 'default' : 'outline'} size="sm" className={cn('h-8 text-xs', !primary && 'border-border bg-white')} onClick={() => onAction?.(engagement.id)}>
                 {action}
               </Button>
@@ -846,13 +849,15 @@ function SubmissionReview({
   creators: { id: string; name: string }[];
   reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string) => void;
 }) {
+  const bt = useBrandT();
+  const statusText = useStatusText();
   if (submissions.length === 0) return null;
 
   return (
     <div className="panel overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <h2 className="section-heading">Creator submissions</h2>
-        <p className="section-subtitle">Review creator work, approve it, or request changes.</p>
+        <h2 className="section-heading">{bt.creatorSubmissions}</h2>
+        <p className="section-subtitle">{bt.submissionsSub}</p>
       </div>
       <div className="divide-y divide-border">
         {submissions.map(submission => {
@@ -862,15 +867,15 @@ function SubmissionReview({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold">{submission.title}</p>
-                  <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{submissionStatusLabel(submission.status)}</Badge>
+                  <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{statusText(submission.status)}</Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{creator?.name} · {new Date(submission.submittedAt).toLocaleDateString()}</p>
                 <a href={submission.link} className="mt-2 block text-sm font-semibold text-primary" target="_blank" rel="noreferrer">{submission.link}</a>
                 {submission.notes && <p className="mt-2 text-sm text-muted-foreground">{submission.notes}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewSubmission(submission.id, 'approved', 'Approved for campaign completion.')}>Approve</Button>
-                <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewSubmission(submission.id, 'changes_requested', 'Please revise based on campaign requirements.')}>Request changes</Button>
+                <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewSubmission(submission.id, 'approved', 'Approved for campaign completion.')}>{bt.approve}</Button>
+                <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewSubmission(submission.id, 'changes_requested', 'Please revise based on campaign requirements.')}>{bt.requestChanges}</Button>
               </div>
             </div>
           );

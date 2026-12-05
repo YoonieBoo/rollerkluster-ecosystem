@@ -428,6 +428,7 @@ function mapCreatorProfileToCreator(
     isScholarshipStudent: profile.is_scholarship_student ?? false,
     university: profile.university ?? undefined,
     faculty: profile.faculty ?? undefined,
+    verificationStatus: profile.verification_status,
     platforms: [
       {
         name: platform,

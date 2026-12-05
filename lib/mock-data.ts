@@ -9,6 +9,8 @@ export interface Creator {
   isScholarshipStudent?: boolean;
   university?: string;
   faculty?: string;
+  /** Real profile review state (pending_review / verified / rejected) for signed-up creators. */
+  verificationStatus?: string;
   platforms: {
     name: 'TikTok' | 'Instagram' | 'YouTube' | 'Twitter' | 'X' | 'Twitch' | 'Facebook' | 'LinkedIn';
     followers: number;

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ArrowLeft, Briefcase, Camera, CheckCircle2, CircleDashed, Mail, MapPin, MoreHorizontal, Pencil, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, Briefcase, Camera, CheckCircle2, CircleDashed, MapPin, MoreHorizontal, Pencil, Users, XCircle } from 'lucide-react';
 import { initials, statusTone } from '@/lib/platform-utils';
 import { cn } from '@/lib/utils';
 import { getMonthYear } from '@/lib/creator-performance';
@@ -19,9 +19,15 @@ import { useUiStore } from '@/lib/ui-store';
 import { buildCurrentCreator } from '@/lib/current-creator';
 import { supabase } from '@/lib/supabase-client';
 import { useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
+import { useBrandT } from '@/lib/translations-brand';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function CreatorProfile() {
-  const { creators, engagements, campaigns, submissions } = useApp();
+  const { creators, engagements, campaigns, submissions, createEngagement } = useApp();
+  const bt = useBrandT();
+  const [inviteCampaignId, setInviteCampaignId] = useState('');
+  const [inviteMessage, setInviteMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
   const { activeRole, creatorAvatarUrl, creatorInvitationStatus, creatorProfile, saveCreatorAvatar, sessionEmail, sessionUser } = useUiStore();
   const params = useParams();
   const creatorId = params.id as string;
@@ -91,6 +97,24 @@ export default function CreatorProfile() {
     return Math.min(score, 100);
   })();
   const suitabilityScore = bestMatchScore !== null ? bestMatchScore : computedSuitabilityScore;
+
+  const invitableCampaigns = campaigns
+    .filter(campaign => campaign.status === 'open' || campaign.status === 'in_progress')
+    .filter(campaign => !creatorEngagements.some(engagement => engagement.campaignId === campaign.id && engagement.status !== 'declined'));
+  const sendInvite = async () => {
+    if (!creator || !inviteCampaignId) return;
+    setInviteMessage(null);
+    setInviting(true);
+    try {
+      await createEngagement(inviteCampaignId, creator.id, suitabilityScore);
+      setInviteCampaignId('');
+      setInviteMessage({ tone: 'success', text: bt.invitedOk });
+    } catch (error) {
+      setInviteMessage({ tone: 'error', text: error instanceof Error ? error.message : bt.errCouldNotInvite });
+    } finally {
+      setInviting(false);
+    }
+  };
 
   const uploadAvatar = async (file?: File) => {
     if (!file) return;
@@ -201,17 +225,6 @@ export default function CreatorProfile() {
                     </div>
                   </div>
 
-                  {activeRole === 'admin' && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase text-muted-foreground">Contact</p>
-                      <div className="mt-3 grid gap-2">
-                        <a className="inline-flex items-center gap-2 text-sm font-semibold text-primary" href={`mailto:${primaryPlatform?.handle.replace('@', '') || 'creator'}@rollerkluster.com`}>
-                          <Mail className="size-4" />
-                          Message creator
-                        </a>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </section>
             </aside>
@@ -245,20 +258,29 @@ export default function CreatorProfile() {
                     )}
                   </div>
                   {activeRole === 'admin' && (
-                    <div className="flex shrink-0 flex-row flex-nowrap items-center gap-2">
-                      <Button variant="outline" className="h-10 shrink-0 whitespace-nowrap border-border bg-white">
-                        <Mail className="size-4" />
-                        Message
-                      </Button>
-                      <Button className="h-10 shrink-0 whitespace-nowrap bg-primary text-white">
+                    <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+                      <Select value={inviteCampaignId} onValueChange={setInviteCampaignId}>
+                        <SelectTrigger className="h-10 w-full bg-white sm:w-[220px]">
+                          <SelectValue placeholder={invitableCampaigns.length ? bt.chooseCampaign : bt.noAvailableCampaigns} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {invitableCampaigns.map(campaign => <SelectItem key={campaign.id} value={campaign.id}>{campaign.title}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button className="h-10 shrink-0 whitespace-nowrap bg-primary text-white" disabled={!inviteCampaignId || inviting} onClick={() => void sendInvite()}>
                         <Briefcase className="size-4" />
-                        Invite to Campaign
+                        {bt.inviteToCampaign}
                       </Button>
                       <ProfileActionsMenu activeRole={activeRole} visibility="desktop" />
                     </div>
                   )}
                 </div>
 
+                {inviteMessage && (
+                  <p className={cn('mt-4 rounded-lg border px-3 py-2 text-sm font-medium', inviteMessage.tone === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-primary/20 bg-primary/10 text-primary')}>
+                    {inviteMessage.text}
+                  </p>
+                )}
               </section>
 
               {isOwnProfile && sessionUser && <ConnectLineSection userId={sessionUser.id} />}
@@ -462,9 +484,10 @@ function ProfileInfo({ icon, label, value }: { icon: React.ReactNode; label: str
 }
 
 function ProfileActionsMenu({ activeRole, visibility }: { activeRole: 'admin' | 'creator'; visibility: 'mobile' | 'desktop' }) {
+  const bt = useBrandT();
   const brandActions = [
-    { href: '/creators', label: 'Compare creators' },
-    { href: '/campaigns', label: 'View campaigns' },
+    { href: '/creators', label: bt.compareCreators },
+    { href: '/campaigns', label: bt.viewCampaigns },
   ];
   const actions = activeRole === 'creator' ? [] : brandActions;
 
@@ -481,7 +504,7 @@ function ProfileActionsMenu({ activeRole, visibility }: { activeRole: 'admin' | 
           )}
         >
           <MoreHorizontal className="size-4" />
-          <span className="sr-only">Profile actions</span>
+          <span className="sr-only">{bt.profileActions}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
