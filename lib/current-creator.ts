@@ -22,20 +22,24 @@ export function buildCurrentCreator({
   sessionEmail: string;
   avatarUrl?: string;
 }): Creator | undefined {
-  if (!creatorProfile) return demoCreator;
+  // Only the built-in demo creator may fill gaps. Callers pick the "first
+  // approved creator" as a fallback, which with real data is another real
+  // person — their bio/categories must never leak into this profile.
+  const fallback = demoCreator?.id === 'creator-1' ? demoCreator : undefined;
+  if (!creatorProfile) return fallback;
 
   const name = getSessionDisplayName(sessionUser, sessionEmail);
   const platformName = creatorProfile.platform as Creator['platforms'][number]['name'];
-  const engagementRate = creatorProfile.engagementRate ?? demoCreator?.engagementRate ?? 0;
+  const engagementRate = creatorProfile.engagementRate ?? fallback?.engagementRate ?? 0;
   const contentCategories = creatorProfile.contentCategories.length > 0
     ? creatorProfile.contentCategories
-    : demoCreator?.contentCategories ?? ['Campus life'];
+    : fallback?.contentCategories ?? ['Campus life'];
 
   return {
     id: creatorProfile.userId,
     name: creatorProfile.creatorName || name,
-    bio: creatorProfile.bio || demoCreator?.bio || 'Campus creator building a verified RollerKluster profile.',
-    niche: contentCategories[0] ?? demoCreator?.niche ?? 'Campus Lifestyle',
+    bio: creatorProfile.bio || fallback?.bio || 'Campus creator building a verified RollerKluster profile.',
+    niche: contentCategories[0] ?? fallback?.niche ?? 'Campus Lifestyle',
     contentCategories,
     isScholarshipStudent: creatorProfile.isScholarshipStudent,
     university: creatorProfile.university,

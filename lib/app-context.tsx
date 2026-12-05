@@ -75,10 +75,14 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { activeRole, authHydrated, sessionUser } = useUiStore();
-  const [creators, setCreators] = useState<Creator[]>(initialCreators);
-  const [campaigns, setCampaigns] = useState<Campaign[]>(initialCampaigns);
-  const [engagements, setEngagements] = useState<Engagement[]>(initialEngagements);
-  const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
+  // With a real database, start empty: the sample data in mock-data.ts is
+  // only for running the app without Supabase. Starting with it meant real
+  // users briefly saw (and could click) campaigns that don't exist.
+  const useDemoData = !hasSupabaseConfig();
+  const [creators, setCreators] = useState<Creator[]>(useDemoData ? initialCreators : []);
+  const [campaigns, setCampaigns] = useState<Campaign[]>(useDemoData ? initialCampaigns : []);
+  const [engagements, setEngagements] = useState<Engagement[]>(useDemoData ? initialEngagements : []);
+  const [submissions, setSubmissions] = useState<Submission[]>(useDemoData ? initialSubmissions : []);
   const [trainingModules, setTrainingModules] = useState<TrainingModule[]>(initialTrainingModules);
   const [monthlyReports, setMonthlyReports] = useState<MonthlyCreatorReport[]>([]);
   const [rankHistory, setRankHistory] = useState<CreatorRankHistory[]>([]);
