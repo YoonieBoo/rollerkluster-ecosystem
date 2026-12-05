@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
   const { data: inserted, error: insertError } = await adminClient
     .from('engagements')
-    .insert({ campaign_id: campaignId, creator_id: userData.user.id, status: 'requested' })
+    .insert({ campaign_id: campaignId, creator_id: userData.user.id, status: 'requested', match_score: null })
     .select('id, created_at')
     .single();
   if (insertError) {

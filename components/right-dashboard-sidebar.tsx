@@ -107,7 +107,7 @@ export function RightDashboardSidebar() {
           </div>
         </div>
         <div className="mt-5 space-y-3">
-          <ProfileInfoRow label={t.categories} value={creator?.niche ?? 'Campus Lifestyle'} />
+          <ProfileInfoRow label={t.categories} value={t.categoryNames[creator?.niche ?? 'Campus Lifestyle'] ?? creator?.niche ?? 'Campus Lifestyle'} />
           <ProfileInfoRow label={t.university} value={creatorProfile?.university || t.notSet} />
           <ProfileInfoRow label={t.followers} value={followerDisplay} />
         </div>

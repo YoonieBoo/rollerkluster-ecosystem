@@ -298,7 +298,8 @@ function mapEngagementFromRow(row: EngagementRow): Engagement {
     id: row.id,
     campaignId: row.campaign_id,
     creatorId: row.creator_id,
-    matchScore: row.match_score ?? 82,
+    // null = no AI match behind this engagement (e.g. a creator's join request)
+    matchScore: row.match_score ?? 0,
     status: row.status as Engagement['status'],
     fee: row.fee === null || row.fee === undefined || row.fee === '' ? undefined : Number(row.fee),
     createdAt: row.created_at ?? new Date().toISOString(),

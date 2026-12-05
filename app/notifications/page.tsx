@@ -158,7 +158,7 @@ function BrandInbox() {
     ...latest.map(e => ({
       id: `engagement-${e.id}`,
       title: `Collaboration status changed to ${e.status.replace('_', ' ')}`,
-      meta: `${e.matchScore}% creator fit score`,
+      meta: e.matchScore > 0 ? `${e.matchScore}% creator fit score` : 'Creator join request',
       tone: 'success' as const,
       href: `/campaigns/${e.campaignId}`,
     })),

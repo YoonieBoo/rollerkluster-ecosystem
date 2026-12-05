@@ -163,7 +163,7 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusLabel(engagement.status)}</Badge>
-                      <p className="text-sm font-semibold text-muted-foreground md:text-right">{engagement.matchScore}% fit</p>
+                      <p className="text-sm font-semibold text-muted-foreground md:text-right">{engagement.matchScore > 0 ? `${engagement.matchScore}% fit` : '—'}</p>
                     </Link>
                   );
                 })}

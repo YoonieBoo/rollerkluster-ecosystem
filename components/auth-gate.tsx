@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useUiStore } from '@/lib/ui-store';
 import { calculateStartingRank, onboardingContentCategories, onboardingPlatforms, type OnboardingPlatform } from '@/lib/creator-onboarding';
 import { cn } from '@/lib/utils';
-import { useLanguage, useT } from '@/lib/language-context';
+import { useCategoryLabel, useLanguage, useT } from '@/lib/language-context';
 
 type SignInRole = 'admin' | 'creator';
 
@@ -380,6 +380,7 @@ function AuthField({
 }
 
 function CreatorOnboardingScreen() {
+  const categoryLabel = useCategoryLabel();
   const t = useT();
   const { saveCreatorOnboarding } = useUiStore();
   const searchParams = useSearchParams();
@@ -392,7 +393,7 @@ function CreatorOnboardingScreen() {
     followerCount: '',
     engagementRate: '',
     creatorName: '',
-    university: 'Assumption University',
+    university: '', // no default — a KKU student skipping this used to be saved as AU
     faculty: '',
     bio: '',
     categories: [] as string[],
@@ -432,7 +433,7 @@ function CreatorOnboardingScreen() {
     if (step === 1) {
       if (!form.followerCount.trim() || Number.isNaN(Number(form.followerCount))) return t.validationFollowerCount;
     }
-    if (step === 2 && (!form.creatorName.trim() || !form.faculty.trim() || !form.bio.trim())) return t.validationStep2;
+    if (step === 2 && (!form.creatorName.trim() || !form.university || !form.faculty.trim() || !form.bio.trim())) return t.validationStep2;
     if (step === 2 && form.categories.length === 0) return t.validationCategories;
     return '';
   };
@@ -564,7 +565,7 @@ function CreatorOnboardingScreen() {
                       selected ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground',
                     )}
                   >
-                    {category}
+                    {categoryLabel(category)}
                   </button>
                 );
               })}

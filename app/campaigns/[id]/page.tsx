@@ -822,7 +822,7 @@ function AssignmentSection({
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{creator ? initials(creator.name) : 'CR'}</div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{creator?.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{creator?.niche} · {engagement.matchScore}% fit</p>
+                  <p className="truncate text-xs text-muted-foreground">{creator?.niche}{engagement.matchScore > 0 ? ` · ${engagement.matchScore}% fit` : ''}</p>
                 </div>
               </Link>
               <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusLabel(engagement.status)}</Badge>

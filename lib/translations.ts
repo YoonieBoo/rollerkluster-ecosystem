@@ -37,7 +37,7 @@ const translations = {
     rankPreview: 'Rank preview',
     followersEntered: 'followers entered',
     addSocialProfile: 'Add your social profile',
-    rankExplainer: 'Follower count estimates your entry rank only. After joining, you rank up through AU Creator Campus activity.',
+    rankExplainer: 'Follower count estimates your entry rank only. After joining, you rank up through Creator Campus activity.',
     primaryPlatform: 'Primary platform',
     estimatedFollowerCount: 'Estimated follower count',
     usernameHandle: 'Username / handle',
@@ -62,7 +62,7 @@ const translations = {
 
     // Onboarding validation
     validationFollowerCount: 'Add your follower count so we can estimate your starting rank.',
-    validationStep2: 'Add your creator name, faculty, and short bio.',
+    validationStep2: 'Add your creator name, university, faculty, and short bio.',
     validationCategories: 'Choose at least one content category.',
 
     // Sidebar
@@ -106,7 +106,7 @@ const translations = {
     updatePlatforms: 'Update platforms',
     creatorProfile: 'Creator profile',
     editModeSub: 'Make your changes, then save them here. No second edit step is needed.',
-    viewModeSub: 'Your starting rank has been estimated from your submitted social profile. Future rank progression follows AU Creator Campus activity layers, not follower count.',
+    viewModeSub: 'Your starting rank has been estimated from your submitted social profile. Future rank progression follows Creator Campus activity, not follower count.',
     editFieldsSub: 'Edit your profile details and every social platform you use.',
     userName: 'User name',
     platform: 'Platform',
@@ -300,6 +300,16 @@ const translations = {
     notConnected: 'Not connected',
     nextRank: (rank: string) => `Next: ${rank}`,
     highestRank: 'Highest rank',
+    reverifyWarning: 'Changing your primary platform, handle or follower count sends your profile back for verification.',
+    pushTitle: 'Campaign invite notifications',
+    pushBlocked: 'Notifications are blocked for this site. Enable them in your browser site settings, then reload.',
+    pushIosHint: 'In Safari, tap Share, choose Add to Home Screen, then open the new app icon and enable notifications for Invites.',
+    pushUnsupported: 'This browser does not support web push notifications.',
+    pushMissingConfig: 'Notifications are not configured on this site yet.',
+    pushPrompt: 'Allow notifications so you know when a brand invites you to a campaign.',
+    pushEnabling: 'Enabling...',
+    pushEnable: 'Enable notifications',
+    categoryNames: {} as Record<string, string>,
   },
 
   th: {
@@ -340,7 +350,7 @@ const translations = {
     rankPreview: 'ตัวอย่างอันดับ',
     followersEntered: 'ผู้ติดตามที่กรอก',
     addSocialProfile: 'เพิ่มโปรไฟล์โซเชียลของคุณ',
-    rankExplainer: 'จำนวนผู้ติดตามใช้เพื่อประเมินอันดับเริ่มต้นเท่านั้น หลังจากเข้าร่วม คุณจะเลื่อนอันดับผ่านกิจกรรม AU Creator Campus',
+    rankExplainer: 'จำนวนผู้ติดตามใช้เพื่อประเมินอันดับเริ่มต้นเท่านั้น หลังจากเข้าร่วม คุณจะเลื่อนอันดับผ่านกิจกรรม Creator Campus',
     primaryPlatform: 'แพลตฟอร์มหลัก',
     estimatedFollowerCount: 'จำนวนผู้ติดตามโดยประมาณ',
     usernameHandle: 'ชื่อผู้ใช้ / แฮนเดิล',
@@ -365,7 +375,7 @@ const translations = {
 
     // Onboarding validation
     validationFollowerCount: 'กรุณากรอกจำนวนผู้ติดตามเพื่อประเมินอันดับเริ่มต้น',
-    validationStep2: 'กรุณากรอกชื่อครีเอเตอร์ คณะ และประวัติย่อ',
+    validationStep2: 'กรุณากรอกชื่อครีเอเตอร์ มหาวิทยาลัย คณะ และประวัติย่อ',
     validationCategories: 'กรุณาเลือกหมวดหมู่เนื้อหาอย่างน้อยหนึ่งหมวด',
 
     // Sidebar
@@ -409,7 +419,7 @@ const translations = {
     updatePlatforms: 'อัปเดตแพลตฟอร์ม',
     creatorProfile: 'โปรไฟล์ครีเอเตอร์',
     editModeSub: 'ทำการเปลี่ยนแปลงแล้วบันทึกที่นี่ ไม่ต้องมีขั้นตอนแก้ไขเพิ่มเติม',
-    viewModeSub: 'อันดับเริ่มต้นถูกประเมินจากโปรไฟล์โซเชียลที่ส่งมา การเลื่อนอันดับในอนาคตขึ้นอยู่กับกิจกรรม AU Creator Campus',
+    viewModeSub: 'อันดับเริ่มต้นถูกประเมินจากโปรไฟล์โซเชียลที่ส่งมา การเลื่อนอันดับในอนาคตขึ้นอยู่กับกิจกรรม Creator Campus',
     editFieldsSub: 'แก้ไขข้อมูลโปรไฟล์และแพลตฟอร์มโซเชียลทั้งหมดที่คุณใช้',
     userName: 'ชื่อผู้ใช้',
     platform: 'แพลตฟอร์ม',
@@ -603,6 +613,28 @@ const translations = {
     notConnected: 'ยังไม่เชื่อมต่อ',
     nextRank: (rank: string) => `ถัดไป: ${rank}`,
     highestRank: 'อันดับสูงสุด',
+    reverifyWarning: 'หากเปลี่ยนแพลตฟอร์มหลัก แฮนเดิล หรือจำนวนผู้ติดตาม โปรไฟล์ของคุณจะต้องได้รับการยืนยันใหม่',
+    pushTitle: 'การแจ้งเตือนคำเชิญแคมเปญ',
+    pushBlocked: 'การแจ้งเตือนถูกบล็อกสำหรับเว็บไซต์นี้ เปิดใช้งานในการตั้งค่าเว็บไซต์ของเบราว์เซอร์ แล้วโหลดหน้าใหม่',
+    pushIosHint: 'ใน Safari แตะแชร์ เลือก "เพิ่มไปยังหน้าจอโฮม" แล้วเปิดแอปจากไอคอนใหม่และเปิดการแจ้งเตือนสำหรับคำเชิญ',
+    pushUnsupported: 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนแบบพุช',
+    pushMissingConfig: 'เว็บไซต์นี้ยังไม่ได้ตั้งค่าการแจ้งเตือน',
+    pushPrompt: 'อนุญาตการแจ้งเตือนเพื่อให้รู้เมื่อแบรนด์เชิญคุณเข้าร่วมแคมเปญ',
+    pushEnabling: 'กำลังเปิดใช้งาน...',
+    pushEnable: 'เปิดการแจ้งเตือน',
+    categoryNames: {
+      'Campus life': 'ชีวิตในมหาวิทยาลัย',
+      Fashion: 'แฟชั่น',
+      Food: 'อาหาร',
+      Beauty: 'ความงาม',
+      Sports: 'กีฬา',
+      Events: 'อีเวนต์',
+      'Study tips': 'เทคนิคการเรียน',
+      'Student wellness': 'สุขภาวะนักศึกษา',
+      Technology: 'เทคโนโลยี',
+      Travel: 'ท่องเที่ยว',
+      'Campus Lifestyle': 'ไลฟ์สไตล์ในมหาวิทยาลัย',
+    } as Record<string, string>,
   },
 } as const;
 

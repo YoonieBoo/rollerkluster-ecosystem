@@ -59,3 +59,9 @@ export function useStatusText() {
 export function formatBaht(amount: number) {
   return `฿${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
+
+/** Category values are stored in English; this shows them in the current language. */
+export function useCategoryLabel() {
+  const t = useT();
+  return (category: string) => t.categoryNames[category] ?? category;
+}

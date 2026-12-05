@@ -114,9 +114,9 @@ export const rankRules = {
   weeklyTargetApprovedPosts: 2,
   bronzeRequirements: {
     'Bronze I': { approvedPosts: 0, onboardingRequired: true, label: 'Register as a creator and complete onboarding.' },
-    'Bronze II': { approvedPosts: 3, onboardingRequired: true, label: 'Publish 3 AU-related approved content posts.' },
-    'Bronze III': { approvedPosts: 8, days: 30, onboardingRequired: true, label: 'Publish 8 AU-related approved content posts within 30 days.' },
-    'Bronze IV': { approvedPosts: 15, days: 60, activityParticipations: 2, onboardingRequired: true, label: 'Publish 15 AU-related approved content posts within 60 days and participate in 2 AU activities or events.' },
+    'Bronze II': { approvedPosts: 3, onboardingRequired: true, label: 'Publish 3 campus-related approved content posts.' },
+    'Bronze III': { approvedPosts: 8, days: 30, onboardingRequired: true, label: 'Publish 8 campus-related approved content posts within 30 days.' },
+    'Bronze IV': { approvedPosts: 15, days: 60, activityParticipations: 2, onboardingRequired: true, label: 'Publish 15 campus-related approved content posts within 60 days and participate in 2 AU activities or events.' },
   },
   silverRequirements: {
     'Silver I': { trainingSessions: 1, approvedPosts: 2, label: 'Complete 1 creator training session and submit 2 brief-based approved content pieces.' },
@@ -131,7 +131,7 @@ export const rankRules = {
     'Gold IV': { completedCampaigns: 8, label: 'Support campaign coordination across at least 2 campaigns or events.' },
   },
   silverMinimums: { approvedPosts: 10, averageEngagementRate: 4, approvalRate: 80, label: 'Build professionalism through training, brief-following, on-time delivery, and approval quality.' },
-  goldMinimums: { approvedPosts: 18, averageEngagementRate: 6, completedCampaigns: 4, label: 'Execute real AU campaigns and show leadership across creator activity.' },
+  goldMinimums: { approvedPosts: 18, averageEngagementRate: 6, completedCampaigns: 4, label: 'Execute real campus campaigns and show leadership across creator activity.' },
   platinumMinimums: { approvedPosts: 30, averageEngagementRate: 7.5, approvalRate: 90, label: 'Sustain high-quality delivery, strong approval rate, and trusted creator performance.' },
 } as const;
 

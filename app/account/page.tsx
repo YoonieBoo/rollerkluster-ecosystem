@@ -9,13 +9,12 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ExternalLink, Plus, Trash2, UserCircle } from 'lucide-react';
 import { useUiStore } from '@/lib/ui-store';
-import { useT } from '@/lib/language-context';
+import { useCategoryLabel, useT } from '@/lib/language-context';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import {
-  calculateStartingRank,
   onboardingContentCategories,
   onboardingPlatforms,
   type AdditionalPlatform,
@@ -119,6 +118,7 @@ export default function AccountPage() {
 
 function CreatorProfileSetup() {
   const t = useT();
+  const categoryLabel = useCategoryLabel();
   const { creatorProfile, sessionEmail, sessionUser, updateCreatorProfile } = useUiStore();
   const searchParams = useSearchParams();
   const requestedMode = searchParams.get('mode');
@@ -244,7 +244,6 @@ function CreatorProfileSetup() {
     }
   };
 
-  const estimatedRank = calculateStartingRank(Number(form.followerCount) || creatorProfile?.followerCount || 0);
   const profileHref = `/creators/${creatorProfile?.userId ?? 'creator-1'}`;
   const pageTitle = editing ? (requestedMode === 'platforms' ? t.updatePlatforms : t.editCreatorProfile) : t.creatorProfile;
   const pageDescription = editing
@@ -276,7 +275,7 @@ function CreatorProfileSetup() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-semibold">{sessionEmail || 'Creator account'}</h2>
-                  <Badge className="rounded-full bg-primary/10 text-primary hover:bg-blue-50">{editing ? estimatedRank : creatorProfile?.creatorRank ?? 'Bronze I'}</Badge>
+                  <Badge className="rounded-full bg-primary/10 text-primary hover:bg-blue-50">{creatorProfile?.creatorRank ?? 'Bronze I'}</Badge>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {editing ? t.editFieldsSub : t.viewModeSub}
@@ -295,7 +294,9 @@ function CreatorProfileSetup() {
                     <EditField label={t.socialHandle} value={form.socialHandle} onChange={(socialHandle) => setForm(current => ({ ...current, socialHandle }))} placeholder="@yourhandle" />
                     <EditField label={t.profileUrl} value={form.socialProfileUrl} onChange={(socialProfileUrl) => setForm(current => ({ ...current, socialProfileUrl }))} placeholder="https://..." />
                     <EditField label={t.followerCount} value={form.followerCount} onChange={(followerCount) => setForm(current => ({ ...current, followerCount }))} placeholder="15000" inputMode="numeric" />
-                    <ProfileMetric label={t.estimatedRank} value={estimatedRank} />
+                    {creatorProfile?.verificationStatus === 'verified' && (
+                      <p className="self-end rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{t.reverifyWarning}</p>
+                    )}
                     <EditField label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder="e.g. English, Thai" />
                     <EditField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
                     <EditField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
@@ -331,7 +332,7 @@ function CreatorProfileSetup() {
                                 selected ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-white text-muted-foreground hover:border-primary/40',
                               )}
                             >
-                              {category}
+                              {categoryLabel(category)}
                             </button>
                           );
                         })}

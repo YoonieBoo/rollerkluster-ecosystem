@@ -6,7 +6,7 @@ import { Sidebar } from '@/components/sidebar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentCreator } from '@/lib/use-current-creator';
-import { formatBaht, useStatusText, useT } from '@/lib/language-context';
+import { formatBaht, useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
 import { statusTone } from '@/lib/platform-utils';
 import { cn } from '@/lib/utils';
 import type { Campaign, Engagement } from '@/lib/mock-data';
@@ -183,6 +183,7 @@ function CampaignRow({
   showNiches?: boolean;
   children: React.ReactNode;
 }) {
+  const categoryLabel = useCategoryLabel();
   return (
     <div className="grid gap-3 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
       <Link href={`/campaigns/${campaign.id}`} className="min-w-0 hover:underline-offset-2">
@@ -193,7 +194,7 @@ function CampaignRow({
         {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
         {showNiches && campaign.targetNiches.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {campaign.targetNiches.map(niche => <Badge key={niche} variant="secondary" className="rounded-full">{niche}</Badge>)}
+            {campaign.targetNiches.map(niche => <Badge key={niche} variant="secondary" className="rounded-full">{categoryLabel(niche)}</Badge>)}
           </div>
         )}
       </Link>

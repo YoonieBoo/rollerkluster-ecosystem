@@ -5,6 +5,7 @@ import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase-client';
 import { useUiStore } from '@/lib/ui-store';
+import { useT } from '@/lib/language-context';
 
 const vapidPublicKey = normalizeVapidPublicKey(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
 
@@ -15,6 +16,7 @@ type BrowserContext = {
 };
 
 export function PushSubscriptionManager() {
+  const t = useT();
   const { activeRole, authHydrated, isAuthenticated, sessionUser } = useUiStore();
   const [status, setStatus] = useState<PushStatus>('checking');
   const [errorMessage, setErrorMessage] = useState('');
@@ -109,17 +111,15 @@ export function PushSubscriptionManager() {
           <Bell className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">Campaign invite notifications</p>
+          <p className="text-sm font-semibold text-foreground">{t.pushTitle}</p>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">
             {status === 'blocked'
-              ? 'Notifications are blocked for this site. Enable them in Chrome site settings, then reload.'
+              ? t.pushBlocked
               : status === 'unsupported'
-                ? isIosSafariBrowser
-                  ? 'In Safari, tap Share, choose Add to Home Screen, then open the new app icon and enable notifications for Invites.'
-                  : 'This browser does not support web push notifications.'
+                ? isIosSafariBrowser ? t.pushIosHint : t.pushUnsupported
                 : status === 'missing_config'
-                  ? 'The VAPID public key is missing in this deployment.'
-                  : 'Allow notifications so you know when a brand invites you to a campaign.'}
+                  ? t.pushMissingConfig
+                  : t.pushPrompt}
           </p>
           {errorMessage && <p className="mt-2 text-xs font-semibold text-red-700">{errorMessage}</p>}
           {(status === 'ready' || status === 'error' || status === 'saving') && (
@@ -129,7 +129,7 @@ export function PushSubscriptionManager() {
               disabled={status === 'saving'}
               onClick={() => void enableNotifications()}
             >
-              {status === 'saving' ? 'Enabling...' : 'Enable notifications'}
+              {status === 'saving' ? t.pushEnabling : t.pushEnable}
             </Button>
           )}
         </div>

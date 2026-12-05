@@ -359,7 +359,19 @@ export const useUiStore = create<UiState>((set, get) => ({
     const existingProfile = get().creatorProfile;
     if (!supabase || !user || !existingProfile) throw new Error('You must be signed in before editing your profile.');
 
-    const creatorRank = calculateStartingRank(input.followerCount);
+    // The follower-based rank is only a starting point at onboarding; after
+    // that the rank is earned through campaign activity, so editing the
+    // profile must never reset it.
+    const creatorRank = existingProfile.creatorRank;
+    // Changing the social account (or its follower count) invalidates an
+    // earlier verification — it has to be checked again.
+    const socialAccountChanged =
+      input.platform !== existingProfile.platform ||
+      input.socialHandle.trim().replace(/^@/, '').toLowerCase() !== existingProfile.socialHandle.trim().replace(/^@/, '').toLowerCase() ||
+      input.followerCount !== existingProfile.followerCount;
+    const verificationStatus = socialAccountChanged && existingProfile.verificationStatus === 'verified'
+      ? 'pending_review'
+      : existingProfile.verificationStatus;
     const creatorName = input.creatorName?.trim() || existingProfile.creatorName || user.email || 'Creator';
     const row: CreatorProfileRow = {
       user_id: user.id,
@@ -379,7 +391,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       manual_follower_count: input.followerCount,
       engagement_rate: typeof input.engagementRate === 'number' ? input.engagementRate : existingProfile.engagementRate ?? null,
       proof_image_url: existingProfile.proofImageUrl ?? null,
-      verification_status: existingProfile.verificationStatus,
+      verification_status: verificationStatus,
       creator_rank: creatorRank,
       onboarding_completed: true,
       updated_at: new Date().toISOString(),

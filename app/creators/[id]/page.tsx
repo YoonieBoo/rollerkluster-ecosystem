@@ -18,7 +18,7 @@ import { getCreatorMonthlyPerformance } from '@/lib/creator-performance-source';
 import { useUiStore } from '@/lib/ui-store';
 import { buildCurrentCreator } from '@/lib/current-creator';
 import { supabase } from '@/lib/supabase-client';
-import { useStatusText, useT } from '@/lib/language-context';
+import { useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
 
 export default function CreatorProfile() {
   const { creators, engagements, campaigns, submissions } = useApp();
@@ -28,6 +28,7 @@ export default function CreatorProfile() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState('');
   const t = useT();
+  const categoryLabel = useCategoryLabel();
 
   const demoCreator = creators.find(c => c.id === 'creator-1') ?? creators.find(c => c.approvalStatus === 'approved') ?? creators[0];
   const storedCreator = creators.find(c => c.id === creatorId);
@@ -239,7 +240,7 @@ export default function CreatorProfile() {
                     <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">{creator.bio}</p>
                     {profileTags.length > 0 && (
                       <div className="mt-4 flex flex-wrap gap-2">
-                        {profileTags.map(tag => <Badge key={tag} variant="secondary" className="rounded-full">{tag}</Badge>)}
+                        {profileTags.map(tag => <Badge key={tag} variant="secondary" className="rounded-full">{categoryLabel(tag)}</Badge>)}
                       </div>
                     )}
                   </div>
