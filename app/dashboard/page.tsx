@@ -25,11 +25,10 @@ import {
 import { cn } from '@/lib/utils';
 import { initials, statusLabel, statusTone, TierBadge } from '@/lib/platform-utils';
 import { useUiStore } from '@/lib/ui-store';
-import { useT } from '@/lib/language-context';
+import { useStatusText, useT } from '@/lib/language-context';
 import {
   SUPPORTED_SUBMISSION_PLATFORMS,
   getMonthYear,
-  submissionStatusLabel,
   type SubmissionPlatform,
 } from '@/lib/creator-performance';
 import type { Campaign } from '@/lib/mock-data';
@@ -179,6 +178,7 @@ export default function Dashboard() {
 
 function CreatorPortal() {
   const t = useT();
+  const statusText = useStatusText();
   const { creators, campaigns, engagements, submissions, addSubmission, generateMonthlyReport } = useApp();
   const { creatorAvatarUrl, creatorProfile, sessionEmail, sessionUser } = useUiStore();
   const [submissionOpen, setSubmissionOpen] = useState(false);
@@ -199,10 +199,6 @@ function CreatorPortal() {
   const creatorSubmissions = creator
     ? getCreatorMonthlySubmissionsForDisplay(creator.id, submissions, month, year)
     : [];
-  const availableCampaigns = campaigns
-    .filter(campaign => campaign.status === 'open' || campaign.status === 'in_progress')
-    .filter(campaign => !creatorEngagements.some(engagement => engagement.campaignId === campaign.id))
-    .slice(0, 3);
   const monthlyPerformance = creator
     ? getCreatorMonthlyPerformance(creator, submissions, campaigns, month, year)
     : undefined;
@@ -215,13 +211,17 @@ function CreatorPortal() {
   const recentSubmissions = creatorSubmissions
     .sort((a, b) => new Date(b.submissionDate ?? b.submittedAt).getTime() - new Date(a.submissionDate ?? a.submittedAt).getTime())
     .slice(0, 5);
-  const assignedCampaigns = campaigns.filter(campaign => creatorEngagements.some(engagement => engagement.campaignId === campaign.id));
-  const selectableCampaigns = (assignedCampaigns.length > 0 ? assignedCampaigns : availableCampaigns)
+  // Only campaigns the creator has been invited to and accepted — never
+  // campaigns they have no engagement with.
+  const selectableCampaigns = campaigns
+    .filter(campaign => creatorEngagements.some(engagement =>
+      engagement.campaignId === campaign.id && (engagement.status === 'accepted' || engagement.status === 'active'),
+    ))
     .filter(campaign => !hasSupabaseConfig() || isValidUuid(campaign.id));
   const submitContent = async () => {
     setSubmissionError('');
     if (!creator || !submissionForm.campaignId || !submissionForm.contentUrl) {
-      setSubmissionError('Choose a campaign and paste the content link before submitting.');
+      setSubmissionError(t.chooseCampaignAndLink);
       return;
     }
     if (hasSupabaseConfig() && !isValidUuid(submissionForm.campaignId)) {
@@ -278,6 +278,9 @@ function CreatorPortal() {
                     <DialogDescription>{t.submitContentDesc}</DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-3">
+                    {selectableCampaigns.length === 0 && (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{t.noInvitedCampaigns}</p>
+                    )}
                     <Select value={submissionForm.campaignId} onValueChange={(campaignId) => setSubmissionForm(current => ({ ...current, campaignId }))}>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder={t.chooseCampaign} />
@@ -342,7 +345,7 @@ function CreatorPortal() {
               <CreatorDashboardMetric label={t.approvedContent} value={approvedContentThisMonth} description="" />
               <CreatorDashboardMetric label={t.submittedContent} value={submittedContentThisMonth} description="" />
               <CreatorDashboardMetric label={t.pendingReview} value={pendingReviewThisMonth} description="" />
-              <CreatorDashboardMetric label={t.weeklyConsistency} value={`${weeklyConsistency.completed} / ${weeklyConsistency.required} Weeks`} description="" />
+              <CreatorDashboardMetric label={t.weeklyConsistency} value={`${weeklyConsistency.completed} / ${weeklyConsistency.required} ${t.weeksUnit}`} description="" />
             </div>
 
             <div className="panel overflow-hidden">
@@ -370,7 +373,7 @@ function CreatorPortal() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="truncate text-sm font-semibold">{submission.title}</p>
-                          <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{submissionStatusLabel(submission.status)}</Badge>
+                          <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{statusText(submission.status)}</Badge>
                         </div>
                         <p className="mt-1 truncate text-xs text-muted-foreground">
                           {campaign?.title ?? 'Campaign'} · {submission.platform ?? 'Content'} · {new Date(submission.submissionDate ?? submission.submittedAt).toLocaleDateString()}
@@ -380,8 +383,8 @@ function CreatorPortal() {
                         )}
                       </div>
                       <div className="grid gap-1 text-left text-xs text-muted-foreground sm:grid-cols-3 md:min-w-[210px] md:gap-2 md:text-right">
-                        <span>{(submission.views ?? 0).toLocaleString()} views</span>
-                        <span>{(submission.likes ?? 0).toLocaleString()} likes</span>
+                        <span>{(submission.views ?? 0).toLocaleString()} {t.views}</span>
+                        <span>{(submission.likes ?? 0).toLocaleString()} {t.likes}</span>
                         <span>{submission.engagementRate ?? 0}% ER</span>
                       </div>
                     </div>
@@ -390,28 +393,6 @@ function CreatorPortal() {
               </div>
             </div>
 
-            <div className="panel overflow-hidden">
-              <div className="border-b border-border px-5 py-4">
-                <h2 className="section-heading">{t.newCampaigns}</h2>
-              </div>
-              <div className="divide-y divide-border">
-                {availableCampaigns.length === 0 ? (
-                  <div className="px-5 py-8 text-sm text-muted-foreground">{t.noCampaigns}</div>
-                ) : availableCampaigns.map(campaign => (
-                  <Link key={campaign.id} href={`/campaigns/${campaign.id}`} className="block px-5 py-4 transition hover:bg-muted/35">
-                    <div className="flex flex-col gap-3">
-                      <div>
-                        <p className="text-sm font-semibold">{campaign.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{campaign.brand} · {campaign.contentType}</p>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {campaign.targetNiches.map(niche => <Badge key={niche} variant="secondary" className="rounded-full">{niche}</Badge>)}
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
           </section>
         </div>
       </main>

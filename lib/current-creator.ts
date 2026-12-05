@@ -38,6 +38,8 @@ export function buildCurrentCreator({
     niche: contentCategories[0] ?? demoCreator?.niche ?? 'Campus Lifestyle',
     contentCategories,
     isScholarshipStudent: creatorProfile.isScholarshipStudent,
+    university: creatorProfile.university,
+    faculty: creatorProfile.faculty,
     platforms: [
       {
         name: platformName,
@@ -46,6 +48,13 @@ export function buildCurrentCreator({
         username: creatorProfile.socialHandle?.replace(/^@/, ''),
         url: creatorProfile.socialProfileUrl || undefined,
       },
+      ...creatorProfile.additionalPlatforms.map(extra => ({
+        name: extra.platform as Creator['platforms'][number]['name'],
+        followers: extra.followers,
+        handle: extra.handle,
+        username: extra.handle.replace(/^@/, ''),
+        url: extra.url || undefined,
+      })),
     ],
     engagementRate,
     verified: creatorProfile.verificationStatus === 'verified',

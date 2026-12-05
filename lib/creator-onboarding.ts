@@ -3,6 +3,26 @@ import type { CreatorRank } from './creator-performance';
 export const onboardingPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook'] as const;
 export type OnboardingPlatform = (typeof onboardingPlatforms)[number];
 
+export interface AdditionalPlatform {
+  platform: OnboardingPlatform;
+  handle: string;
+  url: string;
+  followers: number;
+}
+
+export function normalizeAdditionalPlatforms(value: unknown): AdditionalPlatform[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map(item => ({
+      platform: (onboardingPlatforms as readonly string[]).includes(String(item.platform)) ? item.platform as OnboardingPlatform : 'Instagram',
+      handle: typeof item.handle === 'string' ? item.handle : '',
+      url: typeof item.url === 'string' ? item.url : '',
+      followers: Number(item.followers) || 0,
+    }))
+    .filter(item => item.handle.trim());
+}
+
 export type VerificationStatus = 'pending_review' | 'verified' | 'rejected';
 
 export const onboardingContentCategories = [
@@ -35,6 +55,8 @@ export interface CreatorProfileRecord {
   socialHandle: string;
   socialProfileUrl: string;
   followerCount: number;
+  /** Platforms beyond the primary one (platform / socialHandle / followerCount). */
+  additionalPlatforms: AdditionalPlatform[];
   engagementRate?: number;
   proofImageUrl?: string;
   verificationStatus: VerificationStatus;
@@ -77,6 +99,7 @@ export function normalizeCreatorProfileRow(row: CreatorProfileRow): CreatorProfi
     socialHandle: row.social_handle,
     socialProfileUrl: row.social_profile_url,
     followerCount: row.follower_count,
+    additionalPlatforms: normalizeAdditionalPlatforms(row.additional_platforms),
     engagementRate: row.engagement_rate ?? undefined,
     proofImageUrl: row.proof_image_url ?? undefined,
     verificationStatus: row.verification_status as VerificationStatus,
@@ -104,6 +127,7 @@ export type CreatorProfileRow = {
   social_handle: string;
   social_profile_url: string;
   follower_count: number;
+  additional_platforms?: unknown;
   engagement_rate: number | null;
   proof_image_url: string | null;
   verification_status: string;

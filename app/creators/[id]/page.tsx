@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ArrowLeft, Briefcase, Camera, CheckCircle2, CircleDashed, Mail, MapPin, MoreHorizontal, Pencil, Users, XCircle } from 'lucide-react';
-import { initials, statusLabel, statusTone } from '@/lib/platform-utils';
+import { initials, statusTone } from '@/lib/platform-utils';
 import { cn } from '@/lib/utils';
 import { getMonthYear } from '@/lib/creator-performance';
 import type { Creator, CreatorEvaluation } from '@/lib/mock-data';
@@ -18,6 +18,7 @@ import { getCreatorMonthlyPerformance } from '@/lib/creator-performance-source';
 import { useUiStore } from '@/lib/ui-store';
 import { buildCurrentCreator } from '@/lib/current-creator';
 import { supabase } from '@/lib/supabase-client';
+import { useStatusText, useT } from '@/lib/language-context';
 
 export default function CreatorProfile() {
   const { creators, engagements, campaigns, submissions } = useApp();
@@ -26,6 +27,7 @@ export default function CreatorProfile() {
   const creatorId = params.id as string;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState('');
+  const t = useT();
 
   const demoCreator = creators.find(c => c.id === 'creator-1') ?? creators.find(c => c.approvalStatus === 'approved') ?? creators[0];
   const storedCreator = creators.find(c => c.id === creatorId);
@@ -42,10 +44,10 @@ export default function CreatorProfile() {
   const rankState = creator ? getCreatorMonthlyPerformance(creator, submissions, campaigns, month, year) : undefined;
   const displayRank = activeRole === 'creator' && creatorProfile ? creatorProfile.creatorRank : rankState?.currentRank ?? 'Bronze I';
   const primaryPlatform = creator?.platforms[0];
-  const creatorTitle = `${displayRank} Campus Creator`;
+  const creatorTitle = t.campusCreator(displayRank);
   const profileTags = [
     ...(creator?.contentCategories ?? []),
-    ...(creator?.isScholarshipStudent ? ['Scholarship student'] : []),
+    ...(creator?.isScholarshipStudent ? [t.scholarshipStudent] : []),
   ].filter(Boolean);
   const acceptedCampusInvitation = creator?.id === 'creator-1' && creatorInvitationStatus === 'accepted';
   const canEditOwnProfile = activeRole === 'creator' && creatorProfile && creator?.id === creatorProfile.userId;
@@ -104,7 +106,7 @@ export default function CreatorProfile() {
       <div className="flex h-screen ecosystem-shell">
         <Sidebar />
         <main className="flex-1 overflow-auto">
-          <div className="p-8 text-center text-muted-foreground">Creator not found</div>
+          <div className="p-8 text-center text-muted-foreground">{t.creatorNotFound}</div>
       </main>
     </div>
     );
@@ -118,7 +120,7 @@ export default function CreatorProfile() {
           {activeRole === 'admin' && (
             <Link href="/creators" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
               <ArrowLeft className="size-4" />
-              Back to Creator Discovery
+              {t.backToDiscovery}
             </Link>
           )}
 
@@ -152,26 +154,49 @@ export default function CreatorProfile() {
                       />
                       <Button type="button" size="sm" className="h-9 bg-white text-foreground hover:bg-white/90" onClick={() => fileInputRef.current?.click()}>
                         <Camera className="size-4" />
-                        Edit photo
+                        {t.editPhoto}
                       </Button>
                     </div>
                   )}
                 </div>
                 <div className="space-y-5 p-5">
                   {avatarError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{avatarError}</p>}
-                  <ProfileInfo icon={<MapPin className="size-4" />} label="University" value="Assumption University" />
-                  <ProfileInfo icon={<Users className="size-4" />} label="Followers" value={totalFollowers.toLocaleString()} />
+                  <ProfileInfo
+                    icon={<MapPin className="size-4" />}
+                    label={t.university}
+                    value={[creator.faculty, creator.university].filter(Boolean).join(' · ') || t.notSet}
+                  />
+                  <ProfileInfo icon={<Users className="size-4" />} label={t.followers} value={totalFollowers.toLocaleString()} />
 
                   <div className="rounded-[10px] border border-border bg-white p-3">
-                    <p className="text-xs font-semibold uppercase text-muted-foreground">Creator Readiness</p>
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">{t.socialPlatforms}</p>
+                    <ul className="mt-3 space-y-2">
+                      {creator.platforms.map((platform, index) => (
+                        <li key={`${platform.name}-${platform.handle}-${index}`} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate">
+                            <span className="font-semibold">{platform.name}</span>{' '}
+                            {platform.url ? (
+                              <a href={platform.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{platform.handle}</a>
+                            ) : (
+                              <span className="text-muted-foreground">{platform.handle}</span>
+                            )}
+                          </span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{platform.followers.toLocaleString()}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-[10px] border border-border bg-white p-3">
+                    <p className="text-xs font-semibold uppercase text-muted-foreground">{t.creatorReadiness}</p>
                     <div className="mt-3 space-y-2">
-                      <ReadinessRow done={profileSubmitted} label="Profile submitted" />
+                      <ReadinessRow done={profileSubmitted} label={t.profileSubmitted} />
                       <ReadinessRow
                         done={verificationStatus === 'verified'}
                         pending={verificationStatus === 'pending_review'}
-                        label={verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Verification pending' : 'Verification rejected'}
+                        label={verificationStatus === 'verified' ? t.verified : verificationStatus === 'pending_review' ? t.verificationPending : t.verificationRejected}
                       />
-                      <ReadinessRow done={hasCategories} label="Content categories set" />
+                      <ReadinessRow done={hasCategories} label={t.categoriesSet} />
                     </div>
                   </div>
 
@@ -195,7 +220,7 @@ export default function CreatorProfile() {
                 {activeRole === 'creator' && (
                   <div className="absolute right-5 top-5">
                     <Button asChild variant="outline" size="icon" className="size-10 shrink-0 border-border bg-white">
-                      <Link href="/account?mode=edit" aria-label="Edit profile" title="Edit profile">
+                      <Link href="/account?mode=edit" aria-label={t.editProfile} title={t.editProfile}>
                         <Pencil className="size-4" />
                       </Link>
                     </Button>
@@ -239,8 +264,8 @@ export default function CreatorProfile() {
 
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
-                  <h2 className="section-heading">Campaign Activity</h2>
-                  <p className="section-subtitle">Campaigns this creator has joined or been invited to.</p>
+                  <h2 className="section-heading">{t.campaignActivity}</h2>
+                  <p className="section-subtitle">{t.campaignActivitySub}</p>
                 </div>
                 <CampaignActivityList
                   acceptedCampusInvitation={acceptedCampusInvitation}
@@ -251,22 +276,22 @@ export default function CreatorProfile() {
 
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
-                  <h2 className="section-heading">Feedback Highlights</h2>
-                  <p className="section-subtitle">Short review notes from completed collaborations.</p>
+                  <h2 className="section-heading">{t.feedbackHighlights}</h2>
+                  <p className="section-subtitle">{t.feedbackHighlightsSub}</p>
                 </div>
                 <ReviewList creator={creator} />
               </section>
 
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
-                  <h2 className="section-heading">Campaign Suitability</h2>
-                  <p className="section-subtitle">Estimated campaign fit based on profile completeness, verification status, and engagement history.</p>
+                  <h2 className="section-heading">{t.campaignSuitability}</h2>
+                  <p className="section-subtitle">{t.campaignSuitabilitySub}</p>
                 </div>
                 <div className="p-5">
                   <div className="flex items-end gap-3">
                     <p className="text-4xl font-semibold tracking-tight">{suitabilityScore}%</p>
                     <p className="mb-1 text-sm text-muted-foreground">
-                      {bestMatchScore !== null ? 'from AI campaign match' : verificationStatus === 'verified' ? 'based on profile · verified' : profileSubmitted ? 'based on profile · pending review' : 'based on profile · not yet submitted'}
+                      {bestMatchScore !== null ? t.fromAiMatch : verificationStatus === 'verified' ? t.basedOnVerified : profileSubmitted ? t.basedOnPending : t.basedOnNotSubmitted}
                     </p>
                   </div>
                   <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -276,9 +301,9 @@ export default function CreatorProfile() {
                     />
                   </div>
                   <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                    <SuitabilityFactor label="Rank" value={displayRank} met />
-                    <SuitabilityFactor label="Verification" value={verificationStatus === 'verified' ? 'Verified' : 'Pending'} met={verificationStatus === 'verified'} />
-                    <SuitabilityFactor label="Categories" value={`${creator.contentCategories?.length ?? 0} set`} met={hasCategories} />
+                    <SuitabilityFactor label={t.rank} value={displayRank} met />
+                    <SuitabilityFactor label={t.verification} value={verificationStatus === 'verified' ? t.verified : t.pending} met={verificationStatus === 'verified'} />
+                    <SuitabilityFactor label={t.categories} value={t.categoriesCount(creator.contentCategories?.length ?? 0)} met={hasCategories} />
                   </div>
                 </div>
               </section>
@@ -309,6 +334,7 @@ function generateLineLinkCode() {
 }
 
 function ConnectLineSection({ userId }: { userId: string }) {
+  const t = useT();
   const [status, setStatus] = useState<'loading' | 'connected' | 'code' | 'none'>('loading');
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -365,23 +391,20 @@ function ConnectLineSection({ userId }: { userId: string }) {
       <div className="border-b border-border px-5 py-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="section-heading">Get campaign invites on LINE</h2>
-            <p className="section-subtitle">
-              Browser notifications only reach you if you've allowed them, which most people never do.
-              Connect LINE so campaign invites always find you.
-            </p>
+            <h2 className="section-heading">{t.lineTitle}</h2>
+            <p className="section-subtitle">{t.lineSub}</p>
           </div>
           {status === 'connected' && (
-            <Badge className="shrink-0 rounded-full bg-primary/10 text-primary hover:bg-blue-50">Connected</Badge>
+            <Badge className="shrink-0 rounded-full bg-primary/10 text-primary hover:bg-blue-50">{t.lineConnected}</Badge>
           )}
         </div>
       </div>
       <div className="p-5">
-        {status === 'loading' && <p className="text-sm text-muted-foreground">Checking connection status…</p>}
+        {status === 'loading' && <p className="text-sm text-muted-foreground">{t.lineChecking}</p>}
 
         {status === 'none' && (
           <Button className="bg-primary text-white" disabled={generating} onClick={() => void generateCode()}>
-            {generating ? 'Generating…' : 'Get my LINE code'}
+            {generating ? t.lineGenerating : t.lineGetCode}
           </Button>
         )}
 
@@ -391,23 +414,23 @@ function ConnectLineSection({ userId }: { userId: string }) {
               <li>
                 {addFriendUrl ? (
                   <a href={addFriendUrl} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">
-                    Add us on LINE
+                    {t.lineAddUs}
                   </a>
                 ) : (
-                  <span>Add our LINE Official Account as a friend (ask your campaign manager for the link).</span>
+                  <span>{t.lineAddUsFallback}</span>
                 )}
               </li>
-              <li>Send this code as a message in that chat:</li>
+              <li>{t.lineSendCode}</li>
             </ol>
             <p className="w-fit rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-lg font-bold tracking-widest text-primary">
               {linkCode}
             </p>
-            <p className="text-xs text-muted-foreground">You'll be connected automatically once we receive it.</p>
+            <p className="text-xs text-muted-foreground">{t.lineAutoConnect}</p>
           </div>
         )}
 
         {status === 'connected' && (
-          <p className="text-sm text-muted-foreground">Campaign invites will be sent to your LINE.</p>
+          <p className="text-sm text-muted-foreground">{t.lineConnectedSub}</p>
         )}
 
         {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
@@ -480,8 +503,10 @@ function CampaignActivityList({
   creatorEngagements: { id: string; campaignId: string; status: string }[];
   campaigns: { id: string; title: string; brand: string }[];
 }) {
+  const t = useT();
+  const statusText = useStatusText();
   if (creatorEngagements.length === 0 && !acceptedCampusInvitation) {
-    return <div className="p-5 text-sm text-muted-foreground">No campaign activity yet.</div>;
+    return <div className="p-5 text-sm text-muted-foreground">{t.noCampaignActivity}</div>;
   }
 
   return (
@@ -503,7 +528,7 @@ function CampaignActivityList({
               <p className="text-sm font-semibold">{campaign?.title ?? 'Campaign'}</p>
               <p className="text-xs text-muted-foreground">{campaign?.brand ?? 'Brand'}</p>
             </div>
-            <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusLabel(engagement.status)}</Badge>
+            <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
           </Link>
         );
       })}
@@ -512,8 +537,9 @@ function CampaignActivityList({
 }
 
 function ReviewList({ creator }: { creator: Creator }) {
+  const t = useT();
   if (creator.evaluations.length === 0) {
-    return <div className="p-5 text-sm text-muted-foreground">No engagement evaluations have been recorded yet.</div>;
+    return <div className="p-5 text-sm text-muted-foreground">{t.noEvaluations}</div>;
   }
 
   return (
@@ -522,18 +548,18 @@ function ReviewList({ creator }: { creator: Creator }) {
         <div key={evaluation.id} className="p-5">
           <div className="mb-3 flex items-start justify-between">
             <div>
-              <p className="text-sm font-semibold">Engagement evaluation</p>
+              <p className="text-sm font-semibold">{t.engagementEvaluation}</p>
               <p className="text-xs text-muted-foreground">{new Date(evaluation.evaluatedAt).toLocaleDateString()} · {evaluation.evaluatedBy}</p>
             </div>
-            <Badge variant="secondary" className="rounded-full">Manager rated</Badge>
+            <Badge variant="secondary" className="rounded-full">{t.managerRated}</Badge>
           </div>
           <div className="grid gap-2 md:grid-cols-5">
             {[
-              ['Content', evaluation.contentQuality],
-              ['Communication', evaluation.communication],
-              ['Deadline', evaluation.deadlineCompletion],
-              ['Professionalism', evaluation.professionalism],
-              ['Campaign fit', evaluation.campaignFit],
+              [t.evalContent, evaluation.contentQuality],
+              [t.evalCommunication, evaluation.communication],
+              [t.evalDeadline, evaluation.deadlineCompletion],
+              [t.evalProfessionalism, evaluation.professionalism],
+              [t.evalCampaignFit, evaluation.campaignFit],
             ].map(([label, value]) => (
               <div key={label} className="rounded-[10px] bg-muted/45 p-3">
                 <p className="text-[11px] font-semibold uppercase text-muted-foreground">{label}</p>

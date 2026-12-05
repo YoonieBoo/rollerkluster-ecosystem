@@ -7,6 +7,8 @@ export interface Creator {
   niche: string;
   contentCategories?: string[];
   isScholarshipStudent?: boolean;
+  university?: string;
+  faculty?: string;
   platforms: {
     name: 'TikTok' | 'Instagram' | 'YouTube' | 'Twitter' | 'X' | 'Twitch' | 'Facebook' | 'LinkedIn';
     followers: number;
@@ -68,7 +70,9 @@ export interface Engagement {
   creatorId: string;
   campaignId: string;
   matchScore: number;
-  status: 'matched' | 'in_discussion' | 'accepted' | 'active' | 'completed' | 'declined';
+  status: 'requested' | 'matched' | 'in_discussion' | 'accepted' | 'active' | 'completed' | 'declined';
+  /** Fee (THB) the creator earns for this engagement; undefined when not set. */
+  fee?: number;
   createdAt: string;
   startDate?: string;
   endDate?: string;

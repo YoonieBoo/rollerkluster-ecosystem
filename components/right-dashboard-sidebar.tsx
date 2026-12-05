@@ -9,8 +9,10 @@ import { useUiStore } from '@/lib/ui-store';
 import { getMonthYear, getNextRank, type CreatorRank } from '@/lib/creator-performance';
 import { getCreatorMonthlyPerformance } from '@/lib/creator-performance-source';
 import { buildCurrentCreator } from '@/lib/current-creator';
+import { useT } from '@/lib/language-context';
 
 export function RightDashboardSidebar() {
+  const t = useT();
   const { activeRole, creatorAvatarUrl, creatorProfile, sessionEmail, sessionUser } = useUiStore();
   const { creators, campaigns, engagements, submissions } = useApp();
   const demoCreator = creators.find(item => item.id === 'creator-1') ?? creators.find(item => item.approvalStatus === 'approved') ?? creators[0];
@@ -65,7 +67,7 @@ export function RightDashboardSidebar() {
               const invitedCreator = creators.find(creatorItem => creatorItem.id === item.creatorId);
               return (
                 <Link key={item.id} href={`/campaigns/${campaign?.id ?? item.campaignId}`} className="block rounded-xl border border-border bg-white p-3 transition hover:border-primary/30 hover:bg-blue-50/40">
-                  <p className="truncate text-sm font-semibold text-foreground">{campaign?.title ?? 'Campaign invitation'}</p>
+                  <p className="truncate text-sm font-semibold text-foreground">{campaign?.title ?? t.navCampaigns}</p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">{invitedCreator?.name ?? 'Creator'} · {item.status.replace('_', ' ')}</p>
                 </Link>
               );
@@ -92,12 +94,12 @@ export function RightDashboardSidebar() {
               <p className="truncate text-sm font-semibold text-foreground">{creator?.name ?? 'Creator Profile'}</p>
               <RankBadgeIcon rank={currentRank} className="size-5 shrink-0" />
             </div>
-            <p className="truncate text-xs text-muted-foreground">{currentRank} Creator</p>
+            <p className="truncate text-xs text-muted-foreground">{t.campusCreator(currentRank)}</p>
           </div>
         </div>
         <div className="mt-4">
           <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Next: {nextRank ?? 'Highest rank'}</span>
+            <span>{t.nextRank(nextRank ?? t.highestRank)}</span>
             <span>{rankProgress}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -105,21 +107,21 @@ export function RightDashboardSidebar() {
           </div>
         </div>
         <div className="mt-5 space-y-3">
-          <ProfileInfoRow label="Category" value={creator?.niche ?? 'Campus Lifestyle'} />
-          <ProfileInfoRow label="University" value="Assumption University" />
-          <ProfileInfoRow label="Followers" value={followerDisplay} />
+          <ProfileInfoRow label={t.categories} value={creator?.niche ?? 'Campus Lifestyle'} />
+          <ProfileInfoRow label={t.university} value={creatorProfile?.university || t.notSet} />
+          <ProfileInfoRow label={t.followers} value={followerDisplay} />
         </div>
       </SidebarCard>
 
       {creatorInvitations.length > 0 && (
-        <SidebarCard title="Campaign Invitations">
+        <SidebarCard title={t.invites}>
           <div className="space-y-3">
             {creatorInvitations.map(item => {
               const campaign = campaigns.find(campaignItem => campaignItem.id === item.campaignId);
               return (
                 <Link key={item.id} href={`/campaigns/${campaign?.id ?? item.campaignId}`} className="block rounded-xl border border-primary/10 bg-primary/5 p-3 transition hover:border-primary/30">
                   <p className="text-sm font-semibold text-foreground">{campaign?.title ?? 'Campaign invitation'}</p>
-                  <p className="mt-1 text-xs text-primary">{item.status === 'accepted' ? 'Accepted' : 'Invitation Pending'}</p>
+                  <p className="mt-1 text-xs text-primary">{t.statusText[item.status] ?? item.status}</p>
                 </Link>
               );
             })}

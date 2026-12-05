@@ -18,6 +18,7 @@ import { useUiStore } from '@/lib/ui-store';
 import { SUPPORTED_SUBMISSION_PLATFORMS, submissionStatusLabel, type SubmissionPlatform } from '@/lib/creator-performance';
 import type { Campaign, Creator, Engagement, Submission } from '@/lib/mock-data';
 import { hasSupabaseConfig, isValidUuid } from '@/lib/supabase-data';
+import { formatBaht, useStatusText, useT } from '@/lib/language-context';
 
 function getCampaignFitScore(creator: Creator, campaign: Campaign) {
   const nicheFit = campaign.targetNiches.includes(creator.niche) ? 35 : 0;
@@ -28,13 +29,27 @@ function getCampaignFitScore(creator: Creator, campaign: Campaign) {
 }
 
 export default function CampaignDetail() {
-  const { campaigns, creators, engagements, submissions, createEngagement, updateEngagementStatus, addSubmission, reviewSubmission } = useApp();
+  const { campaigns, creators, engagements, submissions, createEngagement, updateEngagementStatus, requestToJoinCampaign, addSubmission, reviewSubmission } = useApp();
+  // Fee (THB) applied to invites sent and join requests accepted from this page.
+  const [feeInput, setFeeInput] = useState('');
+  const [actionError, setActionError] = useState('');
+  const parsedFee = feeInput.trim() === '' ? undefined : Number(feeInput);
+  const fee = parsedFee !== undefined && Number.isFinite(parsedFee) && parsedFee >= 0 ? parsedFee : undefined;
+  const runAction = async (action: () => Promise<void>) => {
+    setActionError('');
+    try {
+      await action();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Something went wrong.');
+    }
+  };
   const { activeRole, creatorInvitationStatus, creatorProfile, sessionUser, setCreatorInvitationStatus } = useUiStore();
   const [submissionForm, setSubmissionForm] = useState({ title: '', link: '', notes: '', platform: 'Instagram' as SubmissionPlatform });
   const [submissionError, setSubmissionError] = useState('');
   const params = useParams();
   const campaignId = params.id as string;
 
+  const t = useT();
   const campaign = campaigns.find(c => c.id === campaignId);
   const campaignEngagements = engagements.filter(e => e.campaignId === campaignId);
 
@@ -54,7 +69,7 @@ export default function CampaignDetail() {
         <Sidebar />
         <main className="flex-1 overflow-auto">
           <div className="p-8 text-center">
-            <p className="text-muted-foreground">Campaign not found</p>
+            <p className="text-muted-foreground">{t.campaignNotFound}</p>
           </div>
       </main>
     </div>
@@ -66,6 +81,7 @@ export default function CampaignDetail() {
   const discussionEngagements = campaignEngagements.filter(e => e.status === 'in_discussion');
   const suggestedEngagements = campaignEngagements.filter(e => e.status === 'matched');
   const declinedEngagements = campaignEngagements.filter(e => e.status === 'declined');
+  const joinRequests = campaignEngagements.filter(e => e.status === 'requested');
   const campaignSubmissions = submissions.filter(submission => submission.campaignId === campaign.id);
   const suggestedCreators = creators
     .filter(creator => creator.approvalStatus === 'approved')
@@ -87,6 +103,7 @@ export default function CampaignDetail() {
         setSubmissionError={setSubmissionError}
         addSubmission={addSubmission}
         updateEngagementStatus={updateEngagementStatus}
+        requestToJoinCampaign={requestToJoinCampaign}
       />
     );
   }
@@ -117,7 +134,7 @@ export default function CampaignDetail() {
                 ) : (
                   <Button
                     className="bg-primary text-white hover:bg-primary/90"
-                    onClick={() => suggestedCreators[0] && createEngagement(campaign.id, suggestedCreators[0].id, 84)}
+                    onClick={() => suggestedCreators[0] && void runAction(() => createEngagement(campaign.id, suggestedCreators[0].id, 84, fee))}
                   >
                     <Plus className="size-4" />
                     Invite top creator
@@ -148,6 +165,58 @@ export default function CampaignDetail() {
                   <div className="h-full rounded-full bg-primary" style={{ width: `${completion}%` }} />
                 </div>
               </div>
+
+              <div className="panel flex flex-col gap-3 p-5 sm:flex-row sm:items-end sm:justify-between">
+                <label className="grid gap-2">
+                  <span className="text-xs font-semibold uppercase text-muted-foreground">Creator fee (THB)</span>
+                  <Input
+                    value={feeInput}
+                    onChange={(event) => setFeeInput(event.target.value)}
+                    placeholder="e.g. 3000"
+                    inputMode="decimal"
+                    className="h-10 w-48 bg-white"
+                  />
+                </label>
+                <p className="max-w-md text-xs text-muted-foreground">
+                  Applied to invites you send and join requests you accept from this page. Creators see it on their Invites and Revenue tabs.
+                </p>
+              </div>
+              {actionError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{actionError}</p>}
+
+              {joinRequests.length > 0 && (
+                <div className="panel overflow-hidden">
+                  <div className="border-b border-border px-5 py-4">
+                    <h2 className="section-heading">Join requests</h2>
+                    <p className="section-subtitle">Creators asking to join this campaign. Accept to add them, or reject.</p>
+                  </div>
+                  <div className="divide-y divide-border">
+                    {joinRequests.map(engagement => {
+                      const creator = creators.find(c => c.id === engagement.creatorId);
+                      return (
+                        <div key={engagement.id} className="grid gap-3 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
+                          <Link href={`/creators/${engagement.creatorId}`} className="flex min-w-0 items-center gap-3">
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(creator?.name ?? '?')}</div>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">{creator?.name ?? 'Creator'}</p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {creator ? `${creator.niche} · ${getCampaignFitScore(creator, campaign)}% fit` : ''}
+                              </p>
+                            </div>
+                          </Link>
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="h-8 border-border bg-white text-xs" onClick={() => void runAction(() => updateEngagementStatus(engagement.id, 'declined'))}>
+                              Reject
+                            </Button>
+                            <Button size="sm" className="h-8 bg-primary text-xs text-white" onClick={() => void runAction(() => updateEngagementStatus(engagement.id, 'accepted', fee))}>
+                              Accept{fee !== undefined ? ` · ${formatBaht(fee)}` : ''}
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <AssignmentSection
                 title="Active assignments"
@@ -208,7 +277,7 @@ export default function CampaignDetail() {
                             <p className="truncate text-xs text-muted-foreground">{creator.niche} · {creator.reputationScore} readiness score · {getCampaignFitScore(creator, campaign)}% fit</p>
                           </div>
                         </Link>
-                        <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => createEngagement(campaign.id, creator.id, Math.min(96, creator.reputationScore))}>Send invite</Button>
+                        <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => void runAction(() => createEngagement(campaign.id, creator.id, Math.min(96, creator.reputationScore), fee))}>Send invite</Button>
                       </div>
                     ))}
                   </div>
@@ -256,6 +325,7 @@ function CreatorCampaignBrief({
   setSubmissionError,
   addSubmission,
   updateEngagementStatus,
+  requestToJoinCampaign,
 }: {
   campaign: Campaign;
   creatorEngagement: Engagement | undefined;
@@ -265,7 +335,24 @@ function CreatorCampaignBrief({
   setSubmissionError: Dispatch<SetStateAction<string>>;
   addSubmission: (submission: Omit<Submission, 'id' | 'status' | 'submittedAt'> & { status?: Submission['status'] }) => Promise<Submission>;
   updateEngagementStatus: (engagementId: string, status: Engagement['status']) => Promise<void>;
+  requestToJoinCampaign: (campaignId: string) => Promise<void>;
 }) {
+  const t = useT();
+  const statusText = useStatusText();
+  const [requesting, setRequesting] = useState(false);
+  const canRequest = (campaign.status === 'open' || campaign.status === 'in_progress')
+    && (!creatorEngagement || creatorEngagement.status === 'declined');
+  const requestToJoin = async () => {
+    setSubmissionError('');
+    setRequesting(true);
+    try {
+      await requestToJoinCampaign(campaign.id);
+    } catch (error) {
+      setSubmissionError(error instanceof Error ? error.message : 'Could not send your request.');
+    } finally {
+      setRequesting(false);
+    }
+  };
   const invitationPending = creatorEngagement?.status === 'matched' || creatorEngagement?.status === 'in_discussion';
   const canSubmit = creatorEngagement?.status === 'accepted' || creatorEngagement?.status === 'active';
   const [submissionSubmitting, setSubmissionSubmitting] = useState(false);
@@ -288,7 +375,7 @@ function CreatorCampaignBrief({
   const submitContent = async () => {
     setSubmissionError('');
     if (!submissionForm.title || !submissionForm.link) {
-      setSubmissionError('Add a content title and link before submitting.');
+      setSubmissionError(t.addTitleAndLink);
       return;
     }
     if (hasSupabaseConfig() && !isValidUuid(campaign.id)) {
@@ -324,9 +411,9 @@ function CreatorCampaignBrief({
       <Sidebar />
       <main className="flex-1 overflow-auto">
         <div className={cn('page-wrap', invitationPending && 'pb-24 sm:pb-0')}>
-          <Link href="/" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+          <Link href="/my-campaigns" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
             <ArrowLeft className="size-4" />
-            Back to home
+            {t.backToCampaigns}
           </Link>
 
           <section className="panel mb-6 overflow-hidden">
@@ -336,10 +423,13 @@ function CreatorCampaignBrief({
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <h1 className="page-title">{campaign.title}</h1>
                     <Badge variant="outline" className={cn('rounded-full', statusTone(creatorEngagement?.status ?? campaign.status))}>
-                      {creatorEngagement ? statusLabel(creatorEngagement.status) : statusLabel(campaign.status)}
+                      {creatorEngagement ? statusText(creatorEngagement.status) : statusText(campaign.status)}
                     </Badge>
                   </div>
-                  <p className="text-sm font-semibold text-primary">{campaign.brand}</p>
+                  <p className="text-sm font-semibold text-primary">
+                    {campaign.brand}
+                    {creatorEngagement?.fee !== undefined && <span className="ml-2 text-foreground">· {t.feeLabel} {formatBaht(creatorEngagement.fee)}</span>}
+                  </p>
                   <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
                 </div>
                 {invitationPending && creatorEngagement && (
@@ -350,6 +440,14 @@ function CreatorCampaignBrief({
                     updating={statusUpdating}
                   />
                 )}
+                {creatorEngagement?.status === 'requested' && (
+                  <p className="text-sm text-muted-foreground">{t.requestWaiting}</p>
+                )}
+                {canRequest && (
+                  <Button className="bg-primary text-white" disabled={requesting} onClick={() => void requestToJoin()}>
+                    {requesting ? t.requesting : creatorEngagement ? t.requestAgain : t.requestToJoin}
+                  </Button>
+                )}
               </div>
             </div>
           </section>
@@ -358,37 +456,37 @@ function CreatorCampaignBrief({
             <section className="space-y-6">
               <div className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
-                  <h2 className="section-heading">Campaign Brief</h2>
+                  <h2 className="section-heading">{t.campaignBrief}</h2>
                 </div>
                 <div className="grid gap-px bg-border md:grid-cols-2">
                   {/* Campaign goal is already shown as the intro paragraph above — not repeated here. */}
                   <BriefDetail
                     className="md:col-span-2"
-                    label="Target audience"
-                    value={campaign.targetAudience || 'Not set yet.'}
+                    label={t.targetAudience}
+                    value={campaign.targetAudience || t.notSetYet}
                   />
-                  <BriefDetail label="Content direction" value={campaign.contentType} />
-                  <BriefDetail label="Platforms" value={campaign.targetPlatforms.join(', ')} />
-                  <BriefDetail label="Deadline" value={new Date(campaign.endDate).toLocaleDateString()} />
-                  <BriefDetail label="CTA" value={campaign.cta || 'Use the campaign call to action provided by the manager.'} />
-                  <BriefDetail label="Hashtags" value={campaign.hashtags?.join(' ') || 'Campaign hashtags will be confirmed by the manager.'} />
-                  <BriefDetail label="Mentions" value={campaign.mentions?.join(' ') || 'Brand mentions will be confirmed by the manager.'} />
+                  <BriefDetail label={t.contentDirection} value={campaign.contentType} />
+                  <BriefDetail label={t.platforms} value={campaign.targetPlatforms.join(', ')} />
+                  <BriefDetail label={t.deadline} value={new Date(campaign.endDate).toLocaleDateString()} />
+                  <BriefDetail label={t.cta} value={campaign.cta || t.ctaFallback} />
+                  <BriefDetail label={t.hashtags} value={campaign.hashtags?.join(' ') || t.hashtagsFallback} />
+                  <BriefDetail label={t.mentions} value={campaign.mentions?.join(' ') || t.mentionsFallback} />
                   <BriefDetail
                     className="md:col-span-2"
-                    label="Poster images"
-                    value={campaign.posterImages?.length ? `${campaign.posterImages.length} reference images available` : 'No poster images attached yet.'}
+                    label={t.posterImages}
+                    value={campaign.posterImages?.length ? t.posterCount(campaign.posterImages.length) : t.noPosters}
                   />
                 </div>
               </div>
 
               {canSubmit && creatorEngagement?.status !== 'declined' && (
                 <div className="panel p-5">
-                  <h2 className="section-heading">Submit Content</h2>
+                  <h2 className="section-heading">{t.submitContent}</h2>
                   <div className="mt-4 grid gap-3">
-                    <Input placeholder="Content title" value={submissionForm.title} onChange={(event) => setSubmissionForm({ ...submissionForm, title: event.target.value })} />
+                    <Input placeholder={t.contentTitle} value={submissionForm.title} onChange={(event) => setSubmissionForm({ ...submissionForm, title: event.target.value })} />
                     <Select value={submissionForm.platform} onValueChange={(platform: SubmissionPlatform) => setSubmissionForm({ ...submissionForm, platform })}>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Choose platform" />
+                        <SelectValue placeholder={t.choosePlatform} />
                       </SelectTrigger>
                       <SelectContent>
                         {SUPPORTED_SUBMISSION_PLATFORMS.map(platform => (
@@ -396,11 +494,11 @@ function CreatorCampaignBrief({
                         ))}
                       </SelectContent>
                     </Select>
-                    <Input placeholder="Paste content link" value={submissionForm.link} onChange={(event) => setSubmissionForm({ ...submissionForm, link: event.target.value })} />
-                    <Textarea placeholder="Optional note for the campaign manager" value={submissionForm.notes} onChange={(event) => setSubmissionForm({ ...submissionForm, notes: event.target.value })} />
+                    <Input placeholder={t.pasteContentLink} value={submissionForm.link} onChange={(event) => setSubmissionForm({ ...submissionForm, link: event.target.value })} />
+                    <Textarea placeholder={t.noteForManager} value={submissionForm.notes} onChange={(event) => setSubmissionForm({ ...submissionForm, notes: event.target.value })} />
                     {submissionError && <p className="text-sm font-medium text-red-600">{submissionError}</p>}
                     <Button className="w-fit bg-primary text-white" onClick={submitContent} disabled={submissionSubmitting}>
-                      {submissionSubmitting ? 'Submitting...' : 'Submit for review'}
+                      {submissionSubmitting ? t.submitting : t.submitForReview}
                     </Button>
                   </div>
                 </div>
@@ -408,18 +506,18 @@ function CreatorCampaignBrief({
             </section>
 
             <aside className="space-y-6">
-              <BriefPanel title="Requirements" items={campaign.requirements} />
+              <BriefPanel title={t.requirements} items={campaign.requirements} />
               <BriefPanel
-                title="Key Messages"
-                items={campaign.keyMessages?.length ? campaign.keyMessages : ['Not set yet.']}
+                title={t.keyMessages}
+                items={campaign.keyMessages?.length ? campaign.keyMessages : [t.notSetYet]}
               />
               <BriefPanel
-                title="Brand Rules — Do"
-                items={campaign.brandRulesDo?.length ? campaign.brandRulesDo : ['Not set yet.']}
+                title={t.brandDo}
+                items={campaign.brandRulesDo?.length ? campaign.brandRulesDo : [t.notSetYet]}
               />
               <BriefPanel
-                title="Brand Rules — Don't"
-                items={campaign.brandRulesDont?.length ? campaign.brandRulesDont : ['Not set yet.']}
+                title={t.brandDont}
+                items={campaign.brandRulesDont?.length ? campaign.brandRulesDont : [t.notSetYet]}
               />
             </aside>
           </div>
@@ -453,6 +551,7 @@ function InviteActions({
   onDecline: () => void;
   updating: Engagement['status'] | null;
 }) {
+  const t = useT();
   return (
     <div className={cn('flex flex-wrap gap-2', className)}>
       <Button
@@ -461,14 +560,14 @@ function InviteActions({
         onClick={onDecline}
         disabled={Boolean(updating)}
       >
-        {updating === 'declined' ? 'Declining...' : 'Decline'}
+        {updating === 'declined' ? t.declining : t.decline}
       </Button>
       <Button
         className="min-w-0 flex-1 bg-primary text-white sm:flex-none"
         onClick={onAccept}
         disabled={Boolean(updating)}
       >
-        {updating === 'accepted' ? 'Accepting...' : 'Accept'}
+        {updating === 'accepted' ? t.accepting : t.accept}
       </Button>
     </div>
   );

@@ -6,6 +6,7 @@ type InviteRequest = {
   campaignId?: string;
   creatorId?: string;
   matchScore?: number;
+  fee?: number | null;
 };
 
 type PushSubscriptionRow = {
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
   if (!campaignId || !creatorId) {
     return NextResponse.json({ error: 'campaignId and creatorId are required.' }, { status: 400 });
   }
+  const fee = typeof body.fee === 'number' && Number.isFinite(body.fee) && body.fee >= 0 ? body.fee : null;
 
   const adminClient = supabaseServiceRoleKey
     ? createClient(supabaseUrl, supabaseServiceRoleKey)
@@ -92,6 +94,7 @@ export async function POST(request: Request) {
         creator_id: creatorId,
         match_score: matchScore,
         status: 'matched',
+        ...(fee !== null ? { fee } : {}),
       },
       { onConflict: 'campaign_id,creator_id', ignoreDuplicates: true },
     );

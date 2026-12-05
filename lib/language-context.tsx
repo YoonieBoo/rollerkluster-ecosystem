@@ -47,3 +47,15 @@ export function useT() {
   const { lang } = useContext(LanguageContext);
   return translations[lang];
 }
+
+/** Translated label for an engagement / campaign / submission status. */
+export function useStatusText() {
+  const t = useT();
+  return (status: string) =>
+    t.statusText[status] ?? status.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+/** Thai baht, no decimals unless needed. */
+export function formatBaht(amount: number) {
+  return `฿${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}

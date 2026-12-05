@@ -7,12 +7,25 @@ import { Sidebar } from '@/components/sidebar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ExternalLink, UserCircle } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Plus, Trash2, UserCircle } from 'lucide-react';
 import { useUiStore } from '@/lib/ui-store';
 import { useT } from '@/lib/language-context';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { calculateStartingRank, onboardingPlatforms, type OnboardingPlatform } from '@/lib/creator-onboarding';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import {
+  calculateStartingRank,
+  onboardingContentCategories,
+  onboardingPlatforms,
+  type AdditionalPlatform,
+  type OnboardingPlatform,
+} from '@/lib/creator-onboarding';
+
+// Same list as onboarding step 2 (components/auth-gate.tsx).
+const universityOptions = ['Assumption University', 'Khon Kaen University', 'Chiang Mai University'];
+
+type ExtraPlatformForm = { platform: OnboardingPlatform; handle: string; url: string; followers: string };
 import { getSessionDisplayName } from '@/lib/current-creator';
 
 export default function AccountPage() {
@@ -123,6 +136,12 @@ function CreatorProfileSetup() {
     language: '',
     province: '',
     country: '',
+    university: '',
+    faculty: '',
+    bio: '',
+    contentCategories: [] as string[],
+    isScholarshipStudent: false,
+    additionalPlatforms: [] as ExtraPlatformForm[],
   });
 
   useEffect(() => {
@@ -136,8 +155,32 @@ function CreatorProfileSetup() {
       language: creatorProfile.language ?? '',
       province: creatorProfile.province ?? '',
       country: creatorProfile.country ?? '',
+      university: creatorProfile.university ?? '',
+      faculty: creatorProfile.faculty ?? '',
+      bio: creatorProfile.bio ?? '',
+      contentCategories: creatorProfile.contentCategories,
+      isScholarshipStudent: creatorProfile.isScholarshipStudent,
+      additionalPlatforms: creatorProfile.additionalPlatforms.map(extra => ({
+        platform: extra.platform,
+        handle: extra.handle,
+        url: extra.url,
+        followers: String(extra.followers),
+      })),
     });
   }, [creatorProfile, sessionEmail]);
+
+  const updateExtra = (index: number, patch: Partial<ExtraPlatformForm>) =>
+    setForm(current => ({
+      ...current,
+      additionalPlatforms: current.additionalPlatforms.map((extra, i) => (i === index ? { ...extra, ...patch } : extra)),
+    }));
+  const toggleCategory = (category: string) =>
+    setForm(current => ({
+      ...current,
+      contentCategories: current.contentCategories.includes(category)
+        ? current.contentCategories.filter(item => item !== category)
+        : [...current.contentCategories, category],
+    }));
 
   useEffect(() => {
     if (opensInEditMode) setEditing(true);
@@ -159,6 +202,20 @@ function CreatorProfileSetup() {
       setError(t.invalidFollowerCount);
       return;
     }
+    if (form.contentCategories.length === 0) {
+      setError(t.validationCategories);
+      return;
+    }
+    const additionalPlatforms: AdditionalPlatform[] = [];
+    for (const extra of form.additionalPlatforms) {
+      if (!extra.handle.trim()) continue; // blank rows are just dropped
+      const followers = Number(extra.followers || 0);
+      if (Number.isNaN(followers) || followers < 0) {
+        setError(t.invalidFollowerCount);
+        return;
+      }
+      additionalPlatforms.push({ platform: extra.platform, handle: extra.handle.trim(), url: extra.url.trim(), followers });
+    }
 
     setSaving(true);
     try {
@@ -171,6 +228,12 @@ function CreatorProfileSetup() {
         language: form.language.trim() || undefined,
         province: form.province.trim() || undefined,
         country: form.country.trim() || undefined,
+        university: form.university || undefined,
+        faculty: form.faculty.trim() || undefined,
+        bio: form.bio.trim() || undefined,
+        contentCategories: form.contentCategories,
+        isScholarshipStudent: form.isScholarshipStudent,
+        additionalPlatforms,
       });
       setEditing(false);
       setSaved(true);
@@ -223,7 +286,7 @@ function CreatorProfileSetup() {
                   <div className="mt-5 grid gap-4 md:grid-cols-2">
                     <EditField label={t.userName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Your display name" />
                     <label className="grid gap-2">
-                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.platform}</span>
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.primaryPlatform}</span>
                       <Select value={form.platform} onValueChange={(platform) => setForm(current => ({ ...current, platform: platform as OnboardingPlatform }))}>
                         <SelectTrigger className="h-10 bg-white"><SelectValue placeholder={t.choosePlatform} /></SelectTrigger>
                         <SelectContent>{onboardingPlatforms.map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}</SelectContent>
@@ -236,16 +299,122 @@ function CreatorProfileSetup() {
                     <EditField label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder="e.g. English, Thai" />
                     <EditField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
                     <EditField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
+                    <label className="grid gap-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.university}</span>
+                      <Select value={form.university} onValueChange={(university) => setForm(current => ({ ...current, university }))}>
+                        <SelectTrigger className="h-10 bg-white"><SelectValue placeholder={t.university} /></SelectTrigger>
+                        <SelectContent>
+                          {[...new Set([...universityOptions, ...(form.university ? [form.university] : [])])].map(option => (
+                            <SelectItem key={option} value={option}>{option}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                    <EditField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder={t.faculty} />
+                    <label className="grid gap-2 md:col-span-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.shortBio}</span>
+                      <Textarea value={form.bio} onChange={(event) => setForm(current => ({ ...current, bio: event.target.value }))} placeholder={t.shortBioPlaceholder} className="min-h-24 bg-white" />
+                    </label>
+                    <div className="grid gap-2 md:col-span-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.contentCategories}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {onboardingContentCategories.map(category => {
+                          const selected = form.contentCategories.includes(category);
+                          return (
+                            <button
+                              key={category}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => toggleCategory(category)}
+                              className={cn(
+                                'rounded-full border px-3 py-1.5 text-sm font-medium transition',
+                                selected ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-white text-muted-foreground hover:border-primary/40',
+                              )}
+                            >
+                              {category}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="grid gap-2 md:col-span-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.scholarshipQuestion}</span>
+                      <div className="flex gap-2">
+                        {[false, true].map(value => (
+                          <button
+                            key={String(value)}
+                            type="button"
+                            aria-pressed={form.isScholarshipStudent === value}
+                            onClick={() => setForm(current => ({ ...current, isScholarshipStudent: value }))}
+                            className={cn(
+                              'rounded-full border px-4 py-1.5 text-sm font-medium transition',
+                              form.isScholarshipStudent === value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-white text-muted-foreground',
+                            )}
+                          >
+                            {value ? t.yes : t.no}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 rounded-[12px] border border-border bg-muted/20 p-4 md:col-span-2">
+                      <div>
+                        <p className="text-sm font-semibold">{t.otherPlatforms}</p>
+                        <p className="text-xs text-muted-foreground">{t.otherPlatformsSub}</p>
+                      </div>
+                      {form.additionalPlatforms.map((extra, index) => (
+                        <div key={index} className="grid gap-2 rounded-[10px] border border-border bg-white p-3 sm:grid-cols-[140px_1fr_1fr_110px_auto] sm:items-end">
+                          <Select value={extra.platform} onValueChange={(platform) => updateExtra(index, { platform: platform as OnboardingPlatform })}>
+                            <SelectTrigger className="h-10 bg-white" aria-label={t.platform}><SelectValue /></SelectTrigger>
+                            <SelectContent>{onboardingPlatforms.map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}</SelectContent>
+                          </Select>
+                          <Input aria-label={t.socialHandle} className="h-10" value={extra.handle} onChange={(event) => updateExtra(index, { handle: event.target.value })} placeholder="@yourhandle" />
+                          <Input aria-label={t.profileUrl} className="h-10" value={extra.url} onChange={(event) => updateExtra(index, { url: event.target.value })} placeholder="https://..." />
+                          <Input aria-label={t.followerCount} className="h-10" value={extra.followers} onChange={(event) => updateExtra(index, { followers: event.target.value })} placeholder={t.followers} inputMode="numeric" />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-10 w-10 border-border bg-white"
+                            aria-label={t.remove}
+                            title={t.remove}
+                            onClick={() => setForm(current => ({ ...current, additionalPlatforms: current.additionalPlatforms.filter((_, i) => i !== index) }))}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-fit border-border bg-white"
+                        onClick={() => setForm(current => ({
+                          ...current,
+                          additionalPlatforms: [...current.additionalPlatforms, { platform: 'TikTok', handle: '', url: '', followers: '' }],
+                        }))}
+                      >
+                        <Plus className="size-4" />
+                        {t.addPlatform}
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-5 grid gap-3 md:grid-cols-2">
                     <ProfileMetric label={t.userName} value={creatorProfile?.creatorName ?? sessionEmail.split('@')[0] ?? 'Creator account'} />
-                    <ProfileMetric label={t.platform} value={creatorProfile?.platform ?? 'Not connected'} />
-                    <ProfileMetric label={t.socialHandle} value={creatorProfile?.socialHandle ?? 'Not connected'} />
+                    <ProfileMetric label={t.primaryPlatform} value={creatorProfile?.platform ?? t.notConnected} />
+                    <ProfileMetric label={t.socialHandle} value={creatorProfile?.socialHandle ?? t.notConnected} />
                     <ProfileMetric label={t.followerCount} value={(creatorProfile?.followerCount ?? 0).toLocaleString()} />
                     <ProfileMetric label={t.languageField} value={creatorProfile?.language ?? '—'} />
                     <ProfileMetric label={t.provinceState} value={creatorProfile?.province ?? '—'} />
                     <ProfileMetric label={t.country} value={creatorProfile?.country ?? '—'} />
+                    <ProfileMetric label={t.university} value={creatorProfile?.university ?? '—'} />
+                    <ProfileMetric label={t.faculty} value={creatorProfile?.faculty ?? '—'} />
+                    <ProfileMetric
+                      label={t.otherPlatforms}
+                      value={creatorProfile?.additionalPlatforms.length
+                        ? creatorProfile.additionalPlatforms.map(extra => `${extra.platform} ${extra.handle}`).join(', ')
+                        : '—'}
+                    />
                   </div>
                 )}
 

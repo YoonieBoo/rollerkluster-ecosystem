@@ -4,6 +4,7 @@ import { supabase } from './supabase-client';
 import {
   calculateStartingRank,
   normalizeCreatorProfileRow,
+  type AdditionalPlatform,
   type CreatorProfileRecord,
   type CreatorProfileRow,
   type OnboardingPlatform,
@@ -34,6 +35,7 @@ type SaveCreatorOnboardingInput = {
   language?: string;
   province?: string;
   country?: string;
+  additionalPlatforms?: AdditionalPlatform[];
 };
 
 interface UiState {
@@ -362,14 +364,14 @@ export const useUiStore = create<UiState>((set, get) => ({
     const row: CreatorProfileRow = {
       user_id: user.id,
       creator_name: creatorName,
-      university: existingProfile.university ?? null,
-      faculty: existingProfile.faculty ?? null,
-      bio: existingProfile.bio ?? null,
+      university: input.university ?? existingProfile.university ?? null,
+      faculty: input.faculty ?? existingProfile.faculty ?? null,
+      bio: input.bio ?? existingProfile.bio ?? null,
       language: input.language ?? existingProfile.language ?? null,
       province: input.province ?? existingProfile.province ?? null,
       country: input.country ?? existingProfile.country ?? null,
-      content_categories: existingProfile.contentCategories,
-      is_scholarship_student: existingProfile.isScholarshipStudent,
+      content_categories: input.contentCategories ?? existingProfile.contentCategories,
+      is_scholarship_student: input.isScholarshipStudent ?? existingProfile.isScholarshipStudent,
       platform: input.platform,
       social_handle: input.socialHandle,
       social_profile_url: input.socialProfileUrl,
@@ -393,6 +395,24 @@ export const useUiStore = create<UiState>((set, get) => ({
       throw new Error(formatSupabaseOnboardingError(error, 'Could not update creator profile.'));
     }
 
+    // Saved separately so the rest of the profile still saves if the
+    // additional_platforms column has not been migrated yet.
+    let savedRow = data as CreatorProfileRow;
+    if (input.additionalPlatforms) {
+      const { data: platformsData, error: platformsError } = await supabase
+        .from('creator_profiles')
+        .update({ additional_platforms: input.additionalPlatforms })
+        .eq('user_id', user.id)
+        .select('*')
+        .single();
+      if (platformsError) {
+        console.error('CREATOR ADDITIONAL PLATFORMS UPDATE FAILED', platformsError);
+        set({ creatorProfile: normalizeCreatorProfileRow(savedRow) });
+        throw new Error('Profile saved, but extra social platforms could not be saved yet. Please contact the campaign team.');
+      }
+      savedRow = platformsData as CreatorProfileRow;
+    }
+
     try {
       await upsertPlatformUser(user, 'creator', creatorRank);
       const { error: userNameError } = await supabase
@@ -412,7 +432,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     }
 
     set({
-      creatorProfile: normalizeCreatorProfileRow(data as CreatorProfileRow),
+      creatorProfile: normalizeCreatorProfileRow(savedRow),
       sessionUser: authUpdateData.user ?? user,
     });
   },

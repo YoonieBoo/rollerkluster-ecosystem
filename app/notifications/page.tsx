@@ -5,8 +5,12 @@ import { useState } from 'react';
 import { Sidebar } from '@/components/sidebar';
 import { useApp } from '@/lib/app-context';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useUiStore } from '@/lib/ui-store';
 import { buildCurrentCreator } from '@/lib/current-creator';
+import { useCurrentCreator } from '@/lib/use-current-creator';
+import { formatBaht, useT } from '@/lib/language-context';
+import type { Engagement } from '@/lib/mock-data';
 
 type InboxItem = {
   id: string;
@@ -18,6 +22,98 @@ type InboxItem = {
 };
 
 export default function NotificationsPage() {
+  const { activeRole } = useUiStore();
+  return activeRole === 'creator' ? <CreatorInvites /> : <BrandInbox />;
+}
+
+function CreatorInvites() {
+  const t = useT();
+  const { campaigns, creatorEngagements, updateEngagementStatus } = useCurrentCreator();
+  const [updating, setUpdating] = useState<{ id: string; status: Engagement['status'] } | null>(null);
+  const [error, setError] = useState('');
+
+  // Answered invites move to the Campaigns tab, so this page only lists the
+  // ones still waiting for a reply.
+  const pendingInvites = creatorEngagements.filter(engagement => engagement.status === 'matched' || engagement.status === 'in_discussion');
+
+  const reply = async (engagementId: string, status: Engagement['status']) => {
+    setError('');
+    setUpdating({ id: engagementId, status });
+    try {
+      await updateEngagementStatus(engagementId, status);
+    } catch (replyError) {
+      setError(replyError instanceof Error ? replyError.message : 'Could not update invitation status.');
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  const renderRow = (engagement: Engagement) => {
+    const campaign = campaigns.find(item => item.id === engagement.campaignId);
+    const busy = updating?.id === engagement.id;
+    return (
+      <div key={engagement.id} className="grid gap-3 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-primary" aria-label={t.unread} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{t.invitedYou(campaign?.title ?? t.navCampaigns)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {campaign?.brand ?? ''}
+              {campaign?.brand ? ' · ' : ''}
+              {engagement.fee !== undefined ? `${t.feeLabel} ${formatBaht(engagement.fee)}` : t.feeNotSet}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm" className="border-border bg-white">
+            <Link href={`/campaigns/${engagement.campaignId}`}>{t.viewBrief}</Link>
+          </Button>
+          <Button variant="outline" size="sm" className="border-border bg-white" disabled={Boolean(updating)} onClick={() => void reply(engagement.id, 'declined')}>
+            {busy && updating?.status === 'declined' ? t.declining : t.decline}
+          </Button>
+          <Button size="sm" className="bg-primary text-white" disabled={Boolean(updating)} onClick={() => void reply(engagement.id, 'accepted')}>
+            {busy && updating?.status === 'accepted' ? t.accepting : t.accept}
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex h-screen ecosystem-shell">
+      <Sidebar />
+      <main className="flex-1 overflow-auto">
+        <div className="page-wrap max-w-[1100px]">
+          <header className="page-header">
+            <div>
+              <p className="section-label">{t.invitesEyebrow}</p>
+              <h1 className="page-title mt-2">{t.invites}</h1>
+              <p className="page-description">{t.invitesSub}</p>
+            </div>
+          </header>
+
+          {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
+
+          <div className="panel overflow-hidden">
+            <div className="flex flex-col gap-2 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-base font-semibold">{t.pendingInvites}</h2>
+              <Badge variant="secondary" className="rounded-full">{t.invitesCount(pendingInvites.length)}</Badge>
+            </div>
+            <div className="divide-y divide-border">
+              {pendingInvites.map(engagement => renderRow(engagement))}
+              {pendingInvites.length === 0 && (
+                <div className="px-5 py-10 text-center text-sm text-muted-foreground">{t.noInvites}</div>
+              )}
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function BrandInbox() {
   const { creators, campaigns, engagements } = useApp();
   const { activeRole, creatorAvatarUrl, creatorProfile, sessionEmail, sessionUser } = useUiStore();
   const [readIds, setReadIds] = useState<Set<string>>(() => {

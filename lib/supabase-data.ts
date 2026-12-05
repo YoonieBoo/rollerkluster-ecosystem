@@ -1,4 +1,5 @@
 import { supabase } from './supabase-client';
+import { normalizeAdditionalPlatforms } from './creator-onboarding';
 import type { Campaign, Creator, Engagement, Submission } from './mock-data';
 
 type CampaignRow = {
@@ -51,6 +52,7 @@ type CreatorProfileDirectoryRow = {
   social_handle: string;
   social_profile_url: string | null;
   follower_count: number;
+  additional_platforms?: unknown;
   engagement_rate: number | null;
   verification_status: string;
   creator_rank: string;
@@ -64,6 +66,7 @@ type EngagementRow = {
   creator_id: string;
   match_score: number | null;
   status: string;
+  fee?: number | string | null;
   created_at: string | null;
 };
 
@@ -217,7 +220,7 @@ export async function fetchSignedUpCreators() {
   const [{ data: profileRows, error: profileError }, { data: userRows, error: usersError }, engagementRows, submissionRows] = await Promise.all([
     supabase
       .from('creator_profiles')
-      .select('user_id, creator_name, university, faculty, bio, content_categories, is_scholarship_student, platform, social_handle, social_profile_url, follower_count, engagement_rate, verification_status, creator_rank, onboarding_completed, created_at')
+      .select('*')
       .eq('onboarding_completed', true)
       .order('created_at', { ascending: false }),
     supabase
@@ -297,6 +300,7 @@ function mapEngagementFromRow(row: EngagementRow): Engagement {
     creatorId: row.creator_id,
     matchScore: row.match_score ?? 82,
     status: row.status as Engagement['status'],
+    fee: row.fee === null || row.fee === undefined || row.fee === '' ? undefined : Number(row.fee),
     createdAt: row.created_at ?? new Date().toISOString(),
   };
 }
@@ -421,6 +425,8 @@ function mapCreatorProfileToCreator(
     niche: contentCategories[0] ?? 'Creator Campus',
     contentCategories,
     isScholarshipStudent: profile.is_scholarship_student ?? false,
+    university: profile.university ?? undefined,
+    faculty: profile.faculty ?? undefined,
     platforms: [
       {
         name: platform,
@@ -429,6 +435,13 @@ function mapCreatorProfileToCreator(
         username: handle.replace(/^@/, ''),
         url: profile.social_profile_url ?? undefined,
       },
+      ...normalizeAdditionalPlatforms(profile.additional_platforms).map(extra => ({
+        name: extra.platform as Creator['platforms'][number]['name'],
+        followers: extra.followers,
+        handle: normalizeHandle(extra.handle),
+        username: normalizeHandle(extra.handle).replace(/^@/, ''),
+        url: extra.url || undefined,
+      })),
     ],
     engagementRate,
     verified: profile.verification_status === 'verified',

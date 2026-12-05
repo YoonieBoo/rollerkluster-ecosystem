@@ -59,6 +59,7 @@ export function statusTone(status: string) {
     case 'in_progress':
       return 'border-primary/20 bg-primary/10 text-primary';
     case 'in_discussion':
+    case 'requested':
     case 'open':
     case 'pending':
     case 'pending_review':

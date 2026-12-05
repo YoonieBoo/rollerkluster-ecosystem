@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
+  BadgeCheck,
   BarChart3,
   Bell,
   Briefcase,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   UserCircle,
   Users,
+  Wallet,
   LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -29,8 +31,12 @@ const menuItemsDef = [
   { href: '/admin', labelKey: 'applications' as const, icon: ShieldCheck, group: 'Operate' },
 ];
 
+// Order requested by the creator team: Home > Campaigns > Approved content > Revenue > Profile > Invites
 const creatorMenuItemsDef = [
   { href: '/dashboard', labelKey: 'home' as const, icon: Home, group: 'Creator portal' },
+  { href: '/my-campaigns', labelKey: 'navCampaigns' as const, icon: Briefcase, group: 'Creator portal' },
+  { href: '/approved-content', labelKey: 'navApprovedContent' as const, icon: BadgeCheck, group: 'Creator portal' },
+  { href: '/revenue', labelKey: 'navRevenue' as const, icon: Wallet, group: 'Creator portal' },
   { href: '/creators/creator-1', labelKey: 'myProfile' as const, icon: UserCircle, group: 'Creator portal' },
   { href: '/notifications', labelKey: 'invites' as const, icon: Bell, group: 'Support' },
 ];
@@ -47,7 +53,7 @@ export function Sidebar() {
   const creatorInviteCount = activeRole === 'creator' && activeCreator
     ? engagements.filter(engagement =>
         engagement.creatorId === activeCreator.id &&
-        (engagement.status === 'matched' || engagement.status === 'in_discussion' || engagement.status === 'accepted'),
+        (engagement.status === 'matched' || engagement.status === 'in_discussion'),
       ).length
     : 0;
   const menuItems = menuItemsDef.map(item => ({ ...item, label: t[item.labelKey] }));
@@ -91,7 +97,7 @@ export function Sidebar() {
       </div>
 
       <nav className={cn('min-h-0 flex-1 overflow-y-auto px-4 pb-5', activeRole === 'admin' ? 'space-y-5' : 'space-y-1')}>
-        {(activeRole === 'admin' ? groups : ['Creator navigation']).map((group) => (
+        {(activeRole === 'admin' ? groups : [t.navCreator]).map((group) => (
           <div key={group}>
             {activeRole === 'admin' && (
               <p className={cn('mb-2 px-3 text-[10px] font-bold uppercase text-muted-foreground', collapsed && 'sr-only')}>

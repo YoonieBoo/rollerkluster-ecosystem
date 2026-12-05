@@ -53,9 +53,10 @@ interface AppContextType {
   addCampaign: (campaign: Omit<Campaign, 'id' | 'createdAt' | 'status' | 'brandOwnerId'> & { status?: Campaign['status'] }) => Promise<Campaign>;
   updateCampaign: (campaign: Campaign) => void;
   addEngagement: (engagement: Engagement) => void;
-  createEngagement: (campaignId: string, creatorId: string, matchScore?: number) => Promise<void>;
+  createEngagement: (campaignId: string, creatorId: string, matchScore?: number, fee?: number) => Promise<void>;
   updateEngagement: (engagement: Engagement) => void;
-  updateEngagementStatus: (engagementId: string, status: Engagement['status']) => Promise<void>;
+  updateEngagementStatus: (engagementId: string, status: Engagement['status'], fee?: number | null) => Promise<void>;
+  requestToJoinCampaign: (campaignId: string) => Promise<void>;
   approveCreator: (creatorId: string) => void;
   rejectCreator: (creatorId: string) => void;
   completeTrainingModule: (moduleId: string, creatorId: string) => void;
@@ -92,21 +93,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCampaigns([]);
       return;
     }
-    Promise.all([fetchCreatorSubmissions(), fetchCampaigns(brandOwnerId), fetchSignedUpCreators(), fetchEngagements()])
-      .then(([remoteSubmissions, remoteCampaigns, remoteCreators, remoteEngagements]) => {
+    // allSettled, not all: one failing query (e.g. an RLS error on the
+    // creator directory) must not wipe out the others — previously it did,
+    // which left creators with no invites at all.
+    Promise.allSettled([fetchCreatorSubmissions(), fetchCampaigns(brandOwnerId), fetchSignedUpCreators(), fetchEngagements()])
+      .then(([submissionsResult, campaignsResult, creatorsResult, engagementsResult]) => {
         if (!mounted) return;
-        setCampaigns(remoteCampaigns);
-        const visibleCampaignIds = new Set(remoteCampaigns.map(campaign => campaign.id));
-        setSubmissions(activeRole === 'admin'
-          ? remoteSubmissions.filter(submission => visibleCampaignIds.has(submission.campaignId))
-          : remoteSubmissions);
-        setCreators(current => mergeCreators(current, remoteCreators));
-        setEngagements(activeRole === 'admin'
-          ? remoteEngagements.filter(engagement => visibleCampaignIds.has(engagement.campaignId))
-          : remoteEngagements);
-      })
-      .catch((error) => {
-        console.error(error);
+        for (const result of [submissionsResult, campaignsResult, creatorsResult, engagementsResult]) {
+          if (result.status === 'rejected') console.error(result.reason);
+        }
+        const remoteCampaigns = campaignsResult.status === 'fulfilled' ? campaignsResult.value : null;
+        if (remoteCampaigns) setCampaigns(remoteCampaigns);
+        const visibleCampaignIds = remoteCampaigns ? new Set(remoteCampaigns.map(campaign => campaign.id)) : null;
+        const visibleToBrand = (campaignId: string) => !visibleCampaignIds || visibleCampaignIds.has(campaignId);
+        if (submissionsResult.status === 'fulfilled') {
+          setSubmissions(activeRole === 'admin'
+            ? submissionsResult.value.filter(submission => visibleToBrand(submission.campaignId))
+            : submissionsResult.value);
+        }
+        if (creatorsResult.status === 'fulfilled') {
+          setCreators(current => mergeCreators(current, creatorsResult.value));
+        }
+        if (engagementsResult.status === 'fulfilled') {
+          setEngagements(activeRole === 'admin'
+            ? engagementsResult.value.filter(engagement => visibleToBrand(engagement.campaignId))
+            : engagementsResult.value);
+        }
       });
 
     return () => {
@@ -182,7 +194,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setEngagements(current => [...current, engagement]);
   };
 
-  const createEngagement = async (campaignId: string, creatorId: string, matchScore = 82) => {
+  const createEngagement = async (campaignId: string, creatorId: string, matchScore = 82, fee?: number) => {
     setEngagements(current => {
       if (current.some(e => e.campaignId === campaignId && e.creatorId === creatorId)) return current;
       return [
@@ -193,6 +205,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           creatorId,
           matchScore,
           status: 'matched',
+          fee,
           createdAt: new Date().toISOString().slice(0, 10),
         },
       ];
@@ -212,7 +225,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         Authorization: `Bearer ${data.session.access_token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ campaignId, creatorId, matchScore }),
+      body: JSON.stringify({ campaignId, creatorId, matchScore, fee }),
     });
 
     if (!response.ok) {
@@ -228,13 +241,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const updateEngagementStatus = async (engagementId: string, status: Engagement['status']) => {
+  const updateEngagementStatus = async (engagementId: string, status: Engagement['status'], fee?: number | null) => {
     const today = new Date().toISOString().slice(0, 10);
     setEngagements(current => current.map(engagement => {
       if (engagement.id !== engagementId) return engagement;
       return {
         ...engagement,
         status,
+        fee: fee === undefined ? engagement.fee : fee ?? undefined,
         startDate: status === 'active' ? engagement.startDate ?? today : engagement.startDate,
         endDate: status === 'completed' ? engagement.endDate ?? today : engagement.endDate,
       };
@@ -266,13 +280,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         Authorization: `Bearer ${data.session.access_token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ engagementId, status }),
+      body: JSON.stringify({ engagementId, status, ...(fee !== undefined ? { fee } : {}) }),
     });
 
     if (!response.ok) {
       const detail = await response.text();
       throw new Error(detail || 'Failed to update invitation status.');
     }
+  };
+
+  const requestToJoinCampaign = async (campaignId: string) => {
+    if (!supabase) throw new Error('Supabase is not configured.');
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    const session = data.session;
+    if (sessionError || !session?.access_token) {
+      throw new Error(sessionError?.message ?? 'You must be signed in before requesting to join.');
+    }
+
+    const response = await fetch('/api/engagements/request', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ campaignId }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string; engagementId?: string; status?: Engagement['status']; createdAt?: string };
+    if (!response.ok || !result.engagementId) {
+      throw new Error(result.error || 'Could not send your request.');
+    }
+
+    const engagementId = result.engagementId;
+    const status = result.status ?? 'requested';
+    setEngagements(current => {
+      if (current.some(engagement => engagement.id === engagementId)) {
+        return current.map(engagement => engagement.id === engagementId ? { ...engagement, status } : engagement);
+      }
+      return [
+        { id: engagementId, campaignId, creatorId: session.user.id, matchScore: 0, status, createdAt: result.createdAt ?? new Date().toISOString() },
+        ...current,
+      ];
+    });
   };
 
   const approveCreator = (creatorId: string) => {
@@ -489,6 +537,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createEngagement,
         updateEngagement,
         updateEngagementStatus,
+        requestToJoinCampaign,
         approveCreator,
         rejectCreator,
         completeTrainingModule,

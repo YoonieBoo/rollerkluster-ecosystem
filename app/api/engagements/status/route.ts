@@ -5,9 +5,21 @@ import type { Engagement } from '@/lib/mock-data';
 type StatusRequest = {
   engagementId?: string;
   status?: Engagement['status'];
+  fee?: number | null;
 };
 
 const allowedStatuses: Engagement['status'][] = ['matched', 'in_discussion', 'accepted', 'active', 'completed', 'declined'];
+
+// What a creator may do to their own engagement. Everything else (starting
+// work, completing, accepting a join request, setting a fee) belongs to the
+// campaign owner.
+function creatorMayChange(from: string, to: Engagement['status']) {
+  // Respond to an invite.
+  if ((from === 'matched' || from === 'in_discussion') && (to === 'accepted' || to === 'declined')) return true;
+  // Withdraw their own join request.
+  if (from === 'requested' && to === 'declined') return true;
+  return false;
+}
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -43,7 +55,7 @@ export async function POST(request: Request) {
   const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey);
   const { data: engagement, error: loadError } = await adminClient
     .from('engagements')
-    .select('id, creator_id, campaign_id')
+    .select('id, creator_id, campaign_id, status')
     .eq('id', body.engagementId)
     .maybeSingle();
 
@@ -74,14 +86,23 @@ export async function POST(request: Request) {
     }
     ownsCampaign = role === 'admin' || campaign?.brand_owner_id === userData.user.id;
   }
-  const canUpdate = engagement.creator_id === userData.user.id || ownsCampaign;
+  const isOwnEngagement = engagement.creator_id === userData.user.id;
+  const canUpdate = ownsCampaign || (isOwnEngagement && creatorMayChange(engagement.status, body.status));
   if (!canUpdate) {
     return NextResponse.json({ error: 'You cannot update this invitation.' }, { status: 403 });
   }
 
+  const update: { status: Engagement['status']; fee?: number | null } = { status: body.status };
+  if (ownsCampaign && body.fee !== undefined) {
+    if (body.fee !== null && (!Number.isFinite(body.fee) || body.fee < 0)) {
+      return NextResponse.json({ error: 'Fee must be a positive number.' }, { status: 400 });
+    }
+    update.fee = body.fee;
+  }
+
   const { error: updateError } = await adminClient
     .from('engagements')
-    .update({ status: body.status })
+    .update(update)
     .eq('id', body.engagementId);
 
   if (updateError) {
