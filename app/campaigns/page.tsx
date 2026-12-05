@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useBrandT } from '@/lib/translations-brand';
+import { formatBaht, useCategoryLabel, useStatusText } from '@/lib/language-context';
 import { Sidebar } from '@/components/sidebar';
 import { useApp } from '@/lib/app-context';
 import Link from 'next/link';
@@ -10,9 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { CalendarDays, CheckCircle2, Clock, Plus, Search, UserX, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { statusLabel, statusTone } from '@/lib/platform-utils';
+import { statusTone } from '@/lib/platform-utils';
 
 export default function CampaignManagement() {
+  const bt = useBrandT();
+  const statusText = useStatusText();
+  const categoryLabel = useCategoryLabel();
   const { campaigns, engagements, addCampaign } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
@@ -38,9 +43,9 @@ export default function CampaignManagement() {
     .filter(c => c.title.toLowerCase().includes(searchTerm.toLowerCase()) || c.brand.toLowerCase().includes(searchTerm.toLowerCase()))
     .filter(c => !selectedStatus || c.status === selectedStatus);
   const campaignStats: { label: string; value: number; Icon: LucideIcon }[] = [
-    { label: 'Open campaigns', value: campaigns.filter(c => c.status === 'open' || c.status === 'in_progress').length, Icon: CalendarDays },
-    { label: 'Need accepted creators', value: campaigns.filter(c => c.status !== 'completed' && getEngagementSummary(engagements.filter(e => e.campaignId === c.id)).accepted < 2).length, Icon: Users },
-    { label: 'Accepted invites', value: engagements.filter(e => e.status === 'accepted' || e.status === 'active' || e.status === 'completed').length, Icon: CheckCircle2 },
+    { label: bt.statOpen, value: campaigns.filter(c => c.status === 'open' || c.status === 'in_progress').length, Icon: CalendarDays },
+    { label: bt.statNeedCreators, value: campaigns.filter(c => c.status !== 'completed' && getEngagementSummary(engagements.filter(e => e.campaignId === c.id)).accepted < 2).length, Icon: Users },
+    { label: bt.statAccepted, value: engagements.filter(e => e.status === 'accepted' || e.status === 'active' || e.status === 'completed').length, Icon: CheckCircle2 },
   ];
 
   return (
@@ -50,42 +55,42 @@ export default function CampaignManagement() {
         <div className="page-wrap">
           <header className="page-header">
             <div>
-              <p className="section-label">Brand demand layer</p>
-              <h1 className="page-title mt-2">Campaigns</h1>
-              <p className="page-description">Track brand requests, see which campaigns still need creator coverage, and open the next matching workflow.</p>
+              <p className="section-label">{bt.cpEyebrow}</p>
+              <h1 className="page-title mt-2">{bt.cpTitle}</h1>
+              <p className="page-description">{bt.cpSub}</p>
             </div>
             <Button className="h-10 bg-primary" onClick={() => setShowNewCampaign(!showNewCampaign)}>
               <Plus className="size-4" />
-              New campaign
+              {bt.newCampaign}
             </Button>
           </header>
 
           {showNewCampaign && (
             <section className="panel mb-5 p-5">
               <div className="mb-4">
-                <h2 className="section-heading">Create structured campaign brief</h2>
-                <p className="section-subtitle">Define goals, creator requirements, deliverables, platforms, budget, and timeline.</p>
+                <h2 className="section-heading">{bt.createBriefTitle}</h2>
+                <p className="section-subtitle">{bt.createBriefSub}</p>
               </div>
               <div className="grid gap-4">
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Input placeholder="Campaign title" value={campaignForm.title} onChange={(event) => setCampaignForm({ ...campaignForm, title: event.target.value })} />
-                  <Input placeholder="Brand name" value={campaignForm.brand} onChange={(event) => setCampaignForm({ ...campaignForm, brand: event.target.value })} />
+                  <Input placeholder={bt.phTitle} value={campaignForm.title} onChange={(event) => setCampaignForm({ ...campaignForm, title: event.target.value })} />
+                  <Input placeholder={bt.phBrand} value={campaignForm.brand} onChange={(event) => setCampaignForm({ ...campaignForm, brand: event.target.value })} />
                 </div>
-                <Textarea placeholder="Campaign description and context" value={campaignForm.description} onChange={(event) => setCampaignForm({ ...campaignForm, description: event.target.value })} />
+                <Textarea placeholder={bt.phDescription} value={campaignForm.description} onChange={(event) => setCampaignForm({ ...campaignForm, description: event.target.value })} />
                 <div className="grid gap-4 md:grid-cols-4">
-                  <Input placeholder="Budget" value={campaignForm.budget} onChange={(event) => setCampaignForm({ ...campaignForm, budget: event.target.value })} />
-                  <Input placeholder="Min followers" value={campaignForm.minFollowers} onChange={(event) => setCampaignForm({ ...campaignForm, minFollowers: event.target.value })} />
+                  <Input placeholder={bt.phBudget} value={campaignForm.budget} onChange={(event) => setCampaignForm({ ...campaignForm, budget: event.target.value })} />
+                  <Input placeholder={bt.phMinFollowers} value={campaignForm.minFollowers} onChange={(event) => setCampaignForm({ ...campaignForm, minFollowers: event.target.value })} />
                   <Input type="date" value={campaignForm.startDate} onChange={(event) => setCampaignForm({ ...campaignForm, startDate: event.target.value })} />
                   <Input type="date" value={campaignForm.endDate} onChange={(event) => setCampaignForm({ ...campaignForm, endDate: event.target.value })} />
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
-                  <Input placeholder="Content type / deliverables" value={campaignForm.contentType} onChange={(event) => setCampaignForm({ ...campaignForm, contentType: event.target.value })} />
-                  <Input placeholder="Categories, comma separated" value={campaignForm.targetNiches} onChange={(event) => setCampaignForm({ ...campaignForm, targetNiches: event.target.value })} />
-                  <Input placeholder="Platforms, comma separated" value={campaignForm.targetPlatforms} onChange={(event) => setCampaignForm({ ...campaignForm, targetPlatforms: event.target.value })} />
+                  <Input placeholder={bt.phContentType} value={campaignForm.contentType} onChange={(event) => setCampaignForm({ ...campaignForm, contentType: event.target.value })} />
+                  <Input placeholder={bt.phCategories} value={campaignForm.targetNiches} onChange={(event) => setCampaignForm({ ...campaignForm, targetNiches: event.target.value })} />
+                  <Input placeholder={bt.phPlatforms} value={campaignForm.targetPlatforms} onChange={(event) => setCampaignForm({ ...campaignForm, targetPlatforms: event.target.value })} />
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Textarea placeholder="Campaign goals, one per line" value={campaignForm.goals} onChange={(event) => setCampaignForm({ ...campaignForm, goals: event.target.value })} />
-                  <Textarea placeholder="Creator requirements, one per line" value={campaignForm.requirements} onChange={(event) => setCampaignForm({ ...campaignForm, requirements: event.target.value })} />
+                  <Textarea placeholder={bt.phGoals} value={campaignForm.goals} onChange={(event) => setCampaignForm({ ...campaignForm, goals: event.target.value })} />
+                  <Textarea placeholder={bt.phRequirements} value={campaignForm.requirements} onChange={(event) => setCampaignForm({ ...campaignForm, requirements: event.target.value })} />
                 </div>
                 {campaignError && (
                   <p className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
@@ -97,7 +102,10 @@ export default function CampaignManagement() {
                   disabled={campaignSaving}
                   onClick={async () => {
                     setCampaignError('');
-                    if (!campaignForm.title || !campaignForm.brand) return;
+                    if (!campaignForm.title.trim() || !campaignForm.brand.trim()) {
+                      setCampaignError(bt.errTitleBrand);
+                      return;
+                    }
                     setCampaignSaving(true);
                     try {
                       await addCampaign({
@@ -117,13 +125,13 @@ export default function CampaignManagement() {
                       });
                       setShowNewCampaign(false);
                     } catch (error) {
-                      setCampaignError(error instanceof Error ? error.message : 'Could not create campaign.');
+                      setCampaignError(error instanceof Error ? error.message : bt.errCreate);
                     } finally {
                       setCampaignSaving(false);
                     }
                   }}
                 >
-                  {campaignSaving ? 'Creating...' : 'Create campaign'}
+                  {campaignSaving ? bt.creating : bt.createCampaign}
                 </Button>
               </div>
             </section>
@@ -145,7 +153,7 @@ export default function CampaignManagement() {
             <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input className="h-10 rounded-[10px] border-border bg-muted/40 pl-9" placeholder="Search campaign objective, brand, or content type..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+                <Input className="h-10 rounded-[10px] border-border bg-muted/40 pl-9" placeholder={bt.searchCampaigns} value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
               </div>
               <div className="flex flex-wrap gap-2">
                 {[null, 'draft', 'open', 'in_progress', 'completed'].map(status => (
@@ -155,7 +163,7 @@ export default function CampaignManagement() {
                     onClick={() => setSelectedStatus(status)}
                     className={cn('rounded-full border px-3 py-2 text-xs font-semibold transition', selectedStatus === status ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:text-primary')}
                   >
-                    {status ? statusLabel(status) : 'All'}
+                    {status ? statusText(status) : bt.all}
                   </button>
                 ))}
               </div>
@@ -177,40 +185,40 @@ export default function CampaignManagement() {
                   <div>
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h2 className="section-heading">{campaign.title}</h2>
-                      <Badge variant="outline" className={cn('rounded-full', statusTone(campaign.status))}>{statusLabel(campaign.status)}</Badge>
+                      <Badge variant="outline" className={cn('rounded-full', statusTone(campaign.status))}>{statusText(campaign.status)}</Badge>
                       {joinRequests > 0 && (
-                        <Badge className="rounded-full bg-primary text-white">{joinRequests} join request{joinRequests === 1 ? '' : 's'}</Badge>
+                        <Badge className="rounded-full bg-primary text-white">{bt.joinRequestsBadge(joinRequests)}</Badge>
                       )}
                     </div>
-                    <p className="text-sm font-medium text-primary">{campaign.brand} campaign request</p>
+                    <p className="text-sm font-medium text-primary">{bt.campaignRequest(campaign.brand)}</p>
                     <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {campaign.targetNiches.map(niche => <Badge key={niche} variant="secondary" className="rounded-full">{niche}</Badge>)}
+                      {campaign.targetNiches.map(niche => <Badge key={niche} variant="secondary" className="rounded-full">{categoryLabel(niche)}</Badge>)}
                     </div>
                   </div>
 
                   <div>
                     <div className="mb-2 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-muted-foreground">Accepted creator coverage</span>
+                      <span className="font-semibold text-muted-foreground">{bt.coverage}</span>
                       <span className="font-semibold">{completion}%</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${completion}%` }} />
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                      <StatusMini label="Pending" value={summary.pending} Icon={Clock} />
-                      <StatusMini label="Accepted" value={summary.accepted} Icon={CheckCircle2} />
-                      <StatusMini label="Declined" value={summary.declined} Icon={UserX} />
+                      <StatusMini label={bt.pending} value={summary.pending} Icon={Clock} />
+                      <StatusMini label={bt.accepted} value={summary.accepted} Icon={CheckCircle2} />
+                      <StatusMini label={bt.declined} value={summary.declined} Icon={UserX} />
                     </div>
                   </div>
 
                   <div className="rounded-[10px] border border-border bg-muted/35 p-4">
-                    <p className="text-xs font-semibold text-muted-foreground">End date</p>
+                    <p className="text-xs font-semibold text-muted-foreground">{bt.endDate}</p>
                     <p className="mt-1 text-sm font-semibold">{new Date(campaign.endDate).toLocaleDateString()}</p>
-                    <p className="mt-3 text-xs font-semibold text-muted-foreground">Next step</p>
-                    <p className="mt-1 text-sm font-semibold">{assignmentsNeeded === 0 ? 'Creator coverage accepted' : `${assignmentsNeeded} accepted creator${assignmentsNeeded === 1 ? '' : 's'} needed`}</p>
-                    <p className="mt-3 text-xs font-semibold text-muted-foreground">Budget allocation</p>
-                    <p className="mt-1 text-sm font-semibold">${(spent / 1000).toFixed(0)}K planned</p>
+                    <p className="mt-3 text-xs font-semibold text-muted-foreground">{bt.nextStep}</p>
+                    <p className="mt-1 text-sm font-semibold">{assignmentsNeeded === 0 ? bt.coverageDone : bt.creatorsNeeded(assignmentsNeeded)}</p>
+                    <p className="mt-3 text-xs font-semibold text-muted-foreground">{bt.budgetAllocation}</p>
+                    <p className="mt-1 text-sm font-semibold">{bt.plannedAmount(formatBaht(spent))}</p>
                   </div>
                 </Link>
               );

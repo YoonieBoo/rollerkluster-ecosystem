@@ -22,11 +22,12 @@ import { CheckCircle2, ChevronsUpDown, MoreHorizontal, GraduationCap } from 'luc
 import { cn } from '@/lib/utils';
 import { brandRankLabel, statusTone } from '@/lib/platform-utils';
 import { RankBadge } from '@/components/rank-badge';
+import { useBrandT } from '@/lib/translations-brand';
+import { useCategoryLabel, useStatusText } from '@/lib/language-context';
 import {
   getMonthYear,
   getNextRankRequirement,
   getTotalScholarshipHours,
-  submissionStatusLabel,
   type CreatorRank,
 } from '@/lib/creator-performance';
 import { getCreatorMonthlyPerformance } from '@/lib/creator-performance-source';
@@ -121,6 +122,10 @@ export default function GovernanceAdmin() {
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({});
   const [realApplicants, setRealApplicants] = useState<RealCreatorApplication[]>([]);
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [applicationError, setApplicationError] = useState('');
+  const bt = useBrandT();
+  const statusText = useStatusText();
+  const categoryLabel = useCategoryLabel();
 
   useEffect(() => {
     void fetchRealApplicants();
@@ -156,21 +161,20 @@ export default function GovernanceAdmin() {
     })));
   };
 
-  const approveRealCreator = async (userId: string) => {
+  const setVerification = async (userId: string, verificationStatus: 'verified' | 'rejected') => {
     if (!supabase) return;
+    setApplicationError('');
     setApprovingId(userId);
-    await supabase.from('creator_profiles').update({ verification_status: 'verified' }).eq('user_id', userId);
+    const { error } = await supabase.from('creator_profiles').update({ verification_status: verificationStatus }).eq('user_id', userId);
+    if (error) {
+      console.error('APPLICATION UPDATE FAILED', error);
+      setApplicationError(bt.errUpdateApplication);
+    }
     await fetchRealApplicants();
     setApprovingId(null);
   };
-
-  const rejectRealCreator = async (userId: string) => {
-    if (!supabase) return;
-    setApprovingId(userId);
-    await supabase.from('creator_profiles').update({ verification_status: 'rejected' }).eq('user_id', userId);
-    await fetchRealApplicants();
-    setApprovingId(null);
-  };
+  const approveRealCreator = (userId: string) => setVerification(userId, 'verified');
+  const rejectRealCreator = (userId: string) => setVerification(userId, 'rejected');
 
   const pendingCreators = creators.filter(c => c.approvalStatus === 'pending');
   const recentActivity = engagements
@@ -242,8 +246,8 @@ export default function GovernanceAdmin() {
         <div className="page-wrap">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Brand Campaign Hub</h1>
-            <p className="text-muted-foreground mt-1">Find creators, send campaign offers, and monitor creator collaborations.</p>
+            <h1 className="text-3xl font-bold text-foreground">{bt.apTitle}</h1>
+            <p className="text-muted-foreground mt-1">{bt.apSub}</p>
           </div>
 
           {/* Tabs */}
@@ -258,11 +262,11 @@ export default function GovernanceAdmin() {
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {tab === 'approvals' && 'Creator Applications'}
-                {tab === 'lifecycle' && 'Creator Lifecycle'}
-                {tab === 'submissions' && 'Submission Queue'}
-                {tab === 'performance' && 'Monthly Performance'}
-                {tab === 'ranks' && 'Ranks & Hours'}
+                {tab === 'approvals' && bt.tabApprovals}
+                {tab === 'lifecycle' && bt.tabLifecycle}
+                {tab === 'submissions' && bt.tabSubmissions}
+                {tab === 'performance' && bt.tabPerformance}
+                {tab === 'ranks' && bt.tabRanks}
               </button>
             ))}
           </div>
@@ -270,17 +274,18 @@ export default function GovernanceAdmin() {
           {/* Content */}
           {activeTab === 'approvals' && (
             <div className="space-y-6">
+              {applicationError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{applicationError}</p>}
               {realApplicants.length === 0 ? (
                 <Card className="p-12 text-center border border-border rounded-xl shadow-sm">
                   <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
-                  <p className="text-foreground font-medium">No creator applications are waiting.</p>
-                  <p className="text-muted-foreground text-sm">All submitted creator profiles have been reviewed.</p>
+                  <p className="text-foreground font-medium">{bt.noApplications}</p>
+                  <p className="text-muted-foreground text-sm">{bt.allReviewed}</p>
                 </Card>
               ) : (
                 <div className="overflow-hidden rounded-xl border border-border bg-white shadow-[0_1px_2px_rgba(17,24,39,0.03)]">
                   <div className="hidden grid-cols-[minmax(220px,1.6fr)_minmax(120px,1fr)_110px_140px_130px_80px] items-center gap-5 border-b border-border bg-white px-6 py-3 text-xs font-semibold text-gray-400 xl:grid">
-                    {['Creator', 'Platform', 'Applied', 'Categories', 'Status', 'Action'].map((label) => (
-                      <span key={label} className={cn('inline-flex items-center gap-1', label === 'Action' && 'justify-end')}>
+                    {[bt.colCreator, bt.colPlatform, bt.colApplied, bt.colCategories, bt.colStatus, bt.colAction].map((label) => (
+                      <span key={label} className={cn('inline-flex items-center gap-1', label === bt.colAction && 'justify-end')}>
                         {label}
                         <ChevronsUpDown className="size-3 text-gray-300" />
                       </span>
@@ -294,8 +299,8 @@ export default function GovernanceAdmin() {
                         : applicant.verificationStatus === 'rejected'
                           ? creatorApprovalStatusStyles.rejected
                           : creatorApprovalStatusStyles.pending;
-                      const statusText = applicant.verificationStatus === 'verified' ? 'Approved'
-                        : applicant.verificationStatus === 'rejected' ? 'Rejected' : 'Pending';
+                      const statusText = applicant.verificationStatus === 'verified' ? bt.approved
+                        : applicant.verificationStatus === 'rejected' ? bt.rejected : bt.pending;
                       const displayName = applicant.creatorName ?? applicant.email ?? 'Creator';
                       const isActing = approvingId === applicant.userId;
                       return (
@@ -317,45 +322,45 @@ export default function GovernanceAdmin() {
                           </div>
 
                           <div>
-                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">Platform</p>
+                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colPlatform}</p>
                             <p className="text-sm font-medium text-gray-500">{applicant.platform}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">{applicant.socialHandle}</p>
                           </div>
 
                           <div>
-                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">Applied</p>
+                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colApplied}</p>
                             <p className="text-sm font-medium text-gray-500">{applicant.createdAt ? new Date(applicant.createdAt).toLocaleDateString() : '—'}</p>
                           </div>
 
                           <div>
-                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">Categories</p>
-                            <p className="text-sm font-medium text-gray-500 truncate">{applicant.contentCategories.slice(0, 2).join(', ') || '—'}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{(applicant.followerCount ?? 0).toLocaleString()} followers</p>
+                            <p className="mb-1 text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colCategories}</p>
+                            <p className="text-sm font-medium text-gray-500 truncate">{applicant.contentCategories.slice(0, 2).map(categoryLabel).join(', ') || '—'}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">{bt.followersWord((applicant.followerCount ?? 0).toLocaleString())}</p>
                           </div>
 
                           <div className="flex items-center justify-between gap-3 xl:justify-start">
-                            <p className="text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">Status</p>
+                            <p className="text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colStatus}</p>
                             <span className={cn('inline-flex min-w-[78px] justify-center rounded-full border px-3 py-1.5 text-xs font-semibold', statusStyle)}>
                               {statusText}
                             </span>
                           </div>
 
                           <div className="flex items-center justify-between gap-3 xl:justify-end">
-                            <p className="text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">Action</p>
+                            <p className="text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colAction}</p>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="size-8 rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700" disabled={isActing}>
                                   <MoreHorizontal className="size-4" />
-                                  <span className="sr-only">Actions for {displayName}</span>
+                                  <span className="sr-only">{bt.actionsFor(displayName)}</span>
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-36">
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => void approveRealCreator(applicant.userId)} className="text-green-700 focus:text-green-700">
-                                  Approve
+                                  {bt.approve}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem variant="destructive" onClick={() => void rejectRealCreator(applicant.userId)}>
-                                  Reject
+                                  {bt.reject}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -378,10 +383,10 @@ export default function GovernanceAdmin() {
             const rejected = realApplicants.filter(a => stageOf(a) === 'rejected').length;
 
             const stageConfig: { key: LifecycleStage; label: string; count: number; color: string; barColor: string }[] = [
-              { key: 'registered', label: 'Registered', count: total, color: 'bg-blue-50 border-blue-200 text-blue-700', barColor: 'bg-blue-400' },
-              { key: 'submitted', label: 'Profile Submitted', count: submitted, color: 'bg-indigo-50 border-indigo-200 text-indigo-700', barColor: 'bg-indigo-400' },
-              { key: 'pending', label: 'Pending Review', count: pending, color: 'bg-amber-50 border-amber-200 text-amber-700', barColor: 'bg-amber-400' },
-              { key: 'approved', label: 'Approved', count: approved, color: 'bg-green-50 border-green-200 text-green-700', barColor: 'bg-green-500' },
+              { key: 'registered', label: bt.stageRegistered, count: total, color: 'bg-blue-50 border-blue-200 text-blue-700', barColor: 'bg-blue-400' },
+              { key: 'submitted', label: bt.stageSubmitted, count: submitted, color: 'bg-indigo-50 border-indigo-200 text-indigo-700', barColor: 'bg-indigo-400' },
+              { key: 'pending', label: bt.stagePending, count: pending, color: 'bg-amber-50 border-amber-200 text-amber-700', barColor: 'bg-amber-400' },
+              { key: 'approved', label: bt.stageApproved, count: approved, color: 'bg-green-50 border-green-200 text-green-700', barColor: 'bg-green-500' },
             ];
 
             const stageBadgeStyle: Record<LifecycleStage, string> = {
@@ -392,11 +397,11 @@ export default function GovernanceAdmin() {
               rejected: 'border-red-200 bg-red-50 text-red-700',
             };
             const stageBadgeLabel: Record<LifecycleStage, string> = {
-              registered: 'Registered',
-              submitted: 'Profile Submitted',
-              pending: 'Pending Review',
-              approved: 'Approved',
-              rejected: 'Rejected',
+              registered: bt.stageRegistered,
+              submitted: bt.stageSubmitted,
+              pending: bt.stagePending,
+              approved: bt.stageApproved,
+              rejected: bt.stageRejected,
             };
 
             return (
@@ -408,7 +413,7 @@ export default function GovernanceAdmin() {
                       <p className="text-xs font-semibold uppercase opacity-70">{stage.label}</p>
                       <p className="mt-2 text-3xl font-semibold tracking-tight">{stage.count}</p>
                       <p className="mt-1 text-xs opacity-70">
-                        {total > 0 ? Math.round((stage.count / total) * 100) : 0}% of registered
+                        {bt.pctOfRegistered(total > 0 ? Math.round((stage.count / total) * 100) : 0)}
                       </p>
                     </div>
                   ))}
@@ -416,10 +421,10 @@ export default function GovernanceAdmin() {
 
                 {/* Visual funnel pipeline */}
                 <div className="overflow-hidden rounded-xl border border-border bg-white p-6 shadow-sm">
-                  <h2 className="mb-1 text-sm font-semibold">Registration → Activation funnel</h2>
+                  <h2 className="mb-1 text-sm font-semibold">{bt.funnelTitle}</h2>
                   <p className="mb-5 text-xs text-muted-foreground">
-                    Drop-off at each stage of the creator lifecycle.
-                    {rejected > 0 && ` ${rejected} creator${rejected > 1 ? 's' : ''} rejected.`}
+                    {bt.funnelSub}
+                    {rejected > 0 && bt.rejectedCount(rejected)}
                   </p>
                   <div className="space-y-3">
                     {stageConfig.map((stage, index) => {
@@ -431,8 +436,8 @@ export default function GovernanceAdmin() {
                           <div className="mb-1.5 flex items-center justify-between text-xs">
                             <span className="font-semibold text-foreground">{stage.label}</span>
                             <span className="text-muted-foreground">
-                              {stage.count} creator{stage.count !== 1 ? 's' : ''}
-                              {index > 0 && dropOff > 0 && <span className="ml-2 text-rose-500">−{dropOff} dropped off</span>}
+                              {bt.creatorsCount(stage.count)}
+                              {index > 0 && dropOff > 0 && <span className="ml-2 text-rose-500">{bt.droppedOff(dropOff)}</span>}
                             </span>
                           </div>
                           <div className="h-7 overflow-hidden rounded-lg bg-muted/50">
@@ -450,12 +455,12 @@ export default function GovernanceAdmin() {
                 {/* Per-creator lifecycle table */}
                 {realApplicants.length === 0 ? (
                   <Card className="p-12 text-center border border-border rounded-xl shadow-sm">
-                    <p className="text-foreground font-medium">No creators have registered yet.</p>
+                    <p className="text-foreground font-medium">{bt.noRegistered}</p>
                   </Card>
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
                     <div className="border-b border-border px-5 py-3">
-                      <h2 className="text-sm font-semibold">All creators by stage</h2>
+                      <h2 className="text-sm font-semibold">{bt.allByStage}</h2>
                     </div>
                     <div className="divide-y divide-gray-100">
                       {realApplicants.map(applicant => {
@@ -489,8 +494,8 @@ export default function GovernanceAdmin() {
             <div className="space-y-4">
               {submissions.length === 0 ? (
                 <Card className="p-12 text-center border border-border rounded-xl shadow-sm">
-                  <p className="text-foreground font-medium">No creator content has been submitted yet.</p>
-                  <p className="text-muted-foreground text-sm">New content links will appear here for review.</p>
+                  <p className="text-foreground font-medium">{bt.noSubmissionsYet}</p>
+                  <p className="text-muted-foreground text-sm">{bt.newLinksAppear}</p>
                 </Card>
               ) : submissions.map(submission => {
                 const creator = creators.find(item => item.id === submission.creatorId);
@@ -502,13 +507,13 @@ export default function GovernanceAdmin() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-base font-semibold">{submission.title}</h3>
-                          <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{submissionStatusLabel(submission.status)}</Badge>
+                          <Badge variant="outline" className={cn('rounded-full', statusTone(submission.status))}>{statusText(submission.status)}</Badge>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">
                           {creator?.name ?? 'Creator'} · {campaign?.title ?? 'Campaign'} · {submission.platform ?? 'Content'} · {new Date(submission.submissionDate ?? submission.submittedAt).toLocaleDateString()}
                         </p>
                         <Button asChild variant="outline" size="sm" className="mt-3 h-8 border-border bg-white text-xs">
-                          <a href={submission.contentUrl ?? submission.link} target="_blank" rel="noreferrer">Open Link</a>
+                          <a href={submission.contentUrl ?? submission.link} target="_blank" rel="noreferrer">{bt.openLink}</a>
                         </Button>
                         {submission.notes && <p className="mt-3 text-sm text-muted-foreground">{submission.notes}</p>}
                         {(submission.staffFeedback || submission.reviewNotes) && (
@@ -519,31 +524,31 @@ export default function GovernanceAdmin() {
                       </div>
                       <div className="space-y-3">
                         <div className="grid gap-2 sm:grid-cols-2">
-                          <MetricInput label="Views" value={draft.views} onChange={(value) => updateDraft(submission.id, 'views', value)} />
-                          <MetricInput label="Impressions" value={draft.impressions} onChange={(value) => updateDraft(submission.id, 'impressions', value)} />
-                          <MetricInput label="Likes" value={draft.likes} onChange={(value) => updateDraft(submission.id, 'likes', value)} />
-                          <MetricInput label="Comments" value={draft.comments} onChange={(value) => updateDraft(submission.id, 'comments', value)} />
-                          <MetricInput label="Shares" value={draft.shares} onChange={(value) => updateDraft(submission.id, 'shares', value)} />
-                          <MetricInput label="Saves" value={draft.saves} onChange={(value) => updateDraft(submission.id, 'saves', value)} />
-                          <MetricInput label="Engagement %" value={draft.engagementRate} onChange={(value) => updateDraft(submission.id, 'engagementRate', value)} />
-                          <MetricInput label="CPI score" value={draft.cpiScore} onChange={(value) => updateDraft(submission.id, 'cpiScore', value)} />
+                          <MetricInput label={bt.mViews} value={draft.views} onChange={(value) => updateDraft(submission.id, 'views', value)} />
+                          <MetricInput label={bt.mImpressions} value={draft.impressions} onChange={(value) => updateDraft(submission.id, 'impressions', value)} />
+                          <MetricInput label={bt.mLikes} value={draft.likes} onChange={(value) => updateDraft(submission.id, 'likes', value)} />
+                          <MetricInput label={bt.mComments} value={draft.comments} onChange={(value) => updateDraft(submission.id, 'comments', value)} />
+                          <MetricInput label={bt.mShares} value={draft.shares} onChange={(value) => updateDraft(submission.id, 'shares', value)} />
+                          <MetricInput label={bt.mSaves} value={draft.saves} onChange={(value) => updateDraft(submission.id, 'saves', value)} />
+                          <MetricInput label={bt.mEngagement} value={draft.engagementRate} onChange={(value) => updateDraft(submission.id, 'engagementRate', value)} />
+                          <MetricInput label={bt.mCpi} value={draft.cpiScore} onChange={(value) => updateDraft(submission.id, 'cpiScore', value)} />
                         </div>
                         <Textarea
                           value={draft.feedback}
                           onChange={(event) => updateDraft(submission.id, 'feedback', event.target.value)}
-                          placeholder="Feedback for creator"
+                          placeholder={bt.phFeedback}
                           className="min-h-20 bg-white"
                         />
                         <Textarea
                           value={draft.rejectedReason}
                           onChange={(event) => updateDraft(submission.id, 'rejectedReason', event.target.value)}
-                          placeholder="Rejected reason, if needed"
+                          placeholder={bt.phRejectedReason}
                           className="min-h-16 bg-white"
                         />
                         <div className="flex flex-wrap gap-2">
-                          <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewWithDraft(submission, 'approved')}>Approve</Button>
-                          <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewWithDraft(submission, 'needs_changes')}>Request changes</Button>
-                          <Button size="sm" variant="outline" className="h-8 border-red-200 bg-red-50 text-xs text-red-700 hover:bg-red-100" onClick={() => reviewWithDraft(submission, 'rejected')}>Reject</Button>
+                          <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewWithDraft(submission, 'approved')}>{bt.approve}</Button>
+                          <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewWithDraft(submission, 'needs_changes')}>{bt.requestChanges}</Button>
+                          <Button size="sm" variant="outline" className="h-8 border-red-200 bg-red-50 text-xs text-red-700 hover:bg-red-100" onClick={() => reviewWithDraft(submission, 'rejected')}>{bt.reject}</Button>
                         </div>
                       </div>
                     </div>
@@ -557,8 +562,8 @@ export default function GovernanceAdmin() {
             <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
               <Card className="border border-border rounded-xl shadow-sm overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
-                  <h2 className="text-lg font-semibold">Monthly creator performance</h2>
-                  <p className="text-sm text-muted-foreground">{month}/{year} totals from approved submissions.</p>
+                  <h2 className="text-lg font-semibold">{bt.perfTitle}</h2>
+                  <p className="text-sm text-muted-foreground">{bt.perfSub(`${month}/${year}`)}</p>
                 </div>
                 <div className="divide-y divide-border">
                   {monthlyPerformance.map(performance => {
@@ -567,12 +572,12 @@ export default function GovernanceAdmin() {
                       <div key={performance.id} className="grid gap-4 px-5 py-4 xl:grid-cols-[1fr_90px_90px_110px_110px] xl:items-center">
                         <div>
                           <p className="text-sm font-semibold">{creator?.name}</p>
-                          <p className="text-xs text-muted-foreground">{brandRank(performance.currentRank)} · {performance.totalContentSubmitted} submitted</p>
+                          <p className="text-xs text-muted-foreground">{brandRank(performance.currentRank)} · {bt.submittedCount(performance.totalContentSubmitted)}</p>
                         </div>
-                        <AdminMetric label="Approved" value={performance.totalContentApproved} />
-                        <AdminMetric label="Views" value={performance.totalViews.toLocaleString()} />
-                        <AdminMetric label="Engagement" value={`${performance.averageEngagementRate}%`} />
-                        <AdminMetric label="Hours" value={performance.scholarshipHoursEarned} />
+                        <AdminMetric label={bt.approved} value={performance.totalContentApproved} />
+                        <AdminMetric label={bt.mViews} value={performance.totalViews.toLocaleString()} />
+                        <AdminMetric label={bt.engagement} value={`${performance.averageEngagementRate}%`} />
+                        <AdminMetric label={bt.hours} value={performance.scholarshipHoursEarned} />
                       </div>
                     );
                   })}
@@ -582,21 +587,21 @@ export default function GovernanceAdmin() {
                 <Card className="p-5 border border-border rounded-xl shadow-sm">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">Scholarship hours</p>
+                      <p className="text-sm text-muted-foreground">{bt.scholarshipHours}</p>
                       <p className="mt-2 text-3xl font-semibold">{totalHoursThisMonth}</p>
                     </div>
                     <GraduationCap className="size-5 text-primary" />
                   </div>
                 </Card>
                 <Card className="p-5 border border-border rounded-xl shadow-sm">
-                  <h3 className="text-sm font-semibold">Top performing creators</h3>
+                  <h3 className="text-sm font-semibold">{bt.topPerforming}</h3>
                   <div className="mt-4 space-y-3">
                     {topPerformingCreators.map(performance => {
                       const creator = creators.find(item => item.id === performance.creatorId);
                       return (
                         <div key={performance.id} className="flex items-center justify-between gap-3 text-sm">
                           <span className="truncate">{creator?.name}</span>
-                          <span className="font-semibold">{performance.totalViews.toLocaleString()} views</span>
+                          <span className="font-semibold">{bt.viewsCount(performance.totalViews.toLocaleString())}</span>
                         </div>
                       );
                     })}
@@ -622,14 +627,14 @@ export default function GovernanceAdmin() {
                       </div>
                       <div>
                         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-                          <span>{performance.nextRank ? `Next: ${performance.nextRank}` : 'Highest rank'}</span>
+                          <span>{performance.nextRank ? bt.nextRank(performance.nextRank) : bt.highestRank}</span>
                           <span>{performance.rankProgressPercentage}%</span>
                         </div>
                         <Progress value={performance.rankProgressPercentage} />
                       </div>
                       <div className="text-sm lg:text-right">
-                        <p className="font-semibold">{getTotalScholarshipHours(performance.creatorId, submissions)} hours</p>
-                        <p className="text-xs text-muted-foreground">total earned</p>
+                        <p className="font-semibold">{bt.hoursCount(getTotalScholarshipHours(performance.creatorId, submissions))}</p>
+                        <p className="text-xs text-muted-foreground">{bt.totalEarned}</p>
                       </div>
                     </div>
                   </Card>
@@ -637,7 +642,7 @@ export default function GovernanceAdmin() {
               })}
               {closeToNextRank.length > 0 && (
                 <Card className="p-5 border border-border rounded-xl shadow-sm">
-                  <h3 className="text-sm font-semibold">Creators close to next rank</h3>
+                  <h3 className="text-sm font-semibold">{bt.closeToNextRank}</h3>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {closeToNextRank.map(performance => {
                       const creator = creators.find(item => item.id === performance.creatorId);
