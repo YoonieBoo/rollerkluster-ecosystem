@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Briefcase, CheckCircle2, DollarSign, ExternalLink, Facebook, Flag, Grid2X2, Handshake, Linkedin, List, Loader2, Mail, MoreHorizontal, Search, ShieldCheck, Sparkles, TrendingUp, Twitch, Twitter, Users, X } from 'lucide-react';
+import { CheckCircle2, DollarSign, ExternalLink, Facebook, Flag, GraduationCap, Grid2X2, Handshake, Linkedin, List, Loader2, Search, ShieldCheck, Sparkles, TrendingUp, Twitch, Twitter, Users, X } from 'lucide-react';
+import { useBrandT } from '@/lib/translations-brand';
+import { useCategoryLabel, useLanguage } from '@/lib/language-context';
 import { cn } from '@/lib/utils';
 import { useUiStore } from '@/lib/ui-store';
 import { RankBadgeIcon } from '@/components/rank-badge';
@@ -75,6 +77,9 @@ type AiCreatorMatch = {
 };
 
 export default function CreatorDiscovery() {
+  const bt = useBrandT();
+  const { lang } = useLanguage();
+  const categoryLabel = useCategoryLabel();
   const { creators, campaigns, engagements, submissions, createEngagement } = useApp();
   const { creatorView, setCreatorView, sessionEmail, sessionUser } = useUiStore();
   const [selectedNiches, setSelectedNiches] = useState<Set<string>>(new Set());
@@ -221,7 +226,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
   const findCreatorMatches = async () => {
     const prompt = matchPrompt.trim();
     if (!prompt) {
-      setAiMatchError('Describe what kind of creators the brand needs.');
+      setAiMatchError(bt.errDescribeNeed);
       return;
     }
     setAiMatching(true);
@@ -233,7 +238,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
     try {
       const { data, error: sessionError } = supabase ? await supabase.auth.getSession() : { data: { session: null }, error: null };
       if (sessionError || !data.session?.access_token) {
-        throw new Error(sessionError?.message ?? 'Sign in as a brand before matching creators.');
+        throw new Error(sessionError?.message ?? bt.errSignInBrand);
       }
       const response = await fetch('/api/creator-matching', {
         method: 'POST',
@@ -243,6 +248,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
         },
         body: JSON.stringify({
           prompt,
+          language: lang,
           creators: approvedCreators.map(creator => ({
             id: creator.id,
             name: creator.name,
@@ -265,14 +271,14 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
       });
       if (!response.ok) {
         const detail = await response.text();
-        throw new Error(detail || 'Could not match creators.');
+        throw new Error(detail || bt.errCouldNotMatch);
       }
       const payload = await response.json() as { matches?: AiCreatorMatch[]; noMatchMessage?: string };
       setAiMatches(payload.matches ?? []);
       setAiNoMatchMessage(payload.noMatchMessage ?? '');
       setAiSearchSubmitted(true);
     } catch (error) {
-      setAiMatchError(error instanceof Error ? error.message : 'Could not match creators.');
+      setAiMatchError(error instanceof Error ? error.message : bt.errCouldNotMatch);
     } finally {
       setAiMatching(false);
     }
@@ -281,7 +287,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
   const inviteCreator = async (creator: Creator, score: number) => {
     setInviteError('');
     if (!selectedCampaignId) {
-      setInviteError('Choose a campaign before inviting creators.');
+      setInviteError(bt.errChooseCampaignFirst);
       return;
     }
     setInvitingCreatorId(creator.id);
@@ -289,7 +295,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
       await createEngagement(selectedCampaignId, creator.id, score);
       setMatchedCreators(current => current.includes(creator.id) ? current : [...current, creator.id]);
     } catch (error) {
-      setInviteError(error instanceof Error ? error.message : 'Could not send invite.');
+      setInviteError(error instanceof Error ? error.message : bt.errCouldNotInvite);
     } finally {
       setInvitingCreatorId(null);
     }
@@ -337,14 +343,14 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                 )}
               </div>
             </div>
-            <p className="text-lg font-semibold text-primary">Hello, {brandName}</p>
-            <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-normal text-foreground sm:text-3xl">What kind of creators do you want to find?</h1>
+            <p className="text-lg font-semibold text-primary">{bt.findHello(brandName)}</p>
+            <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-normal text-foreground sm:text-3xl">{bt.findTitle}</h1>
 
             <div className="mt-6 flex overflow-x-auto border-b border-border">
               <SearchModeButton
                 active={searchMode === 'suggested'}
                 icon={<Flag className="size-4" />}
-                label="Suggested creators"
+                label={bt.modeSuggested}
                 onClick={() => {
                   setSearchMode('suggested');
                   setAiSearchSubmitted(false);
@@ -354,13 +360,13 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
               <SearchModeButton
                 active={searchMode === 'keyword'}
                 icon={<Search className="size-4" />}
-                label="Filter search"
+                label={bt.modeFilter}
                 onClick={() => setSearchMode('keyword')}
               />
               <SearchModeButton
                 active={searchMode === 'ai'}
                 icon={<Sparkles className="size-4" />}
-                label="AI search"
+                label={bt.modeAi}
                 onClick={() => setSearchMode('ai')}
               />
             </div>
@@ -377,13 +383,13 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                         onKeyDown={(event) => {
                           if (event.key === 'Enter') void findCreatorMatches();
                         }}
-                        placeholder="find beauty creators with strong TikTok engagement for AU students"
+                        placeholder={bt.aiPlaceholder}
                         className="h-12 rounded-[4px] border-gray-500 bg-white pl-11 text-[15px] shadow-none focus-visible:ring-1 focus-visible:ring-primary"
                       />
                     </div>
                     <Button className="h-12 rounded-[4px] bg-primary px-5 text-white" onClick={() => void findCreatorMatches()} disabled={aiMatching}>
                       {aiMatching ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                      Match
+                      {bt.match}
                     </Button>
                   </div>
                 )}
@@ -407,7 +413,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                             : 'border-border bg-white text-muted-foreground hover:border-primary/50 hover:text-foreground',
                         )}
                       >
-                        {niche}
+                        {categoryLabel(niche)}
                       </button>
                     ))}
                     {selectedNiches.size > 0 && (
@@ -416,7 +422,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                         onClick={() => setSelectedNiches(new Set())}
                         className="rounded-full border border-border px-4 py-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
                       >
-                        Clear
+                        {bt.clear}
                       </button>
                     )}
                   </div>
@@ -441,13 +447,13 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                   <div className="border-t border-border">
                     <div className="flex items-center justify-between gap-3 px-5 py-4">
                       <div>
-                        <p className="text-sm font-semibold">Best matches</p>
-                        <p className="text-xs text-muted-foreground">{aiMatchedCreators.length} creators ranked for this request</p>
+                        <p className="text-sm font-semibold">{bt.bestMatches}</p>
+                        <p className="text-xs text-muted-foreground">{bt.rankedCount(aiMatchedCreators.length)}</p>
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <Select value={selectedCampaignId} onValueChange={setSelectedCampaignId}>
                           <SelectTrigger className="h-9 w-full rounded-[6px] border-border bg-white sm:w-auto sm:min-w-[210px]">
-                            <SelectValue placeholder={inviteCampaigns.length ? 'Campaign to invite to' : 'No active campaigns'} />
+                            <SelectValue placeholder={inviteCampaigns.length ? bt.campaignToInvite : bt.noActiveCampaigns} />
                           </SelectTrigger>
                           <SelectContent>
                             {inviteCampaigns.map(campaign => (
@@ -459,7 +465,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                           setAiMatches([]);
                           setAiSearchSubmitted(false);
                         }}>
-                          Clear
+                          {bt.clear}
                         </Button>
                       </div>
                     </div>
@@ -478,10 +484,10 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <p className="truncate text-sm font-semibold">{creator.name}</p>
-                                    <Badge variant="secondary" className="rounded-full">{match.score}% fit</Badge>
+                                    <Badge variant="secondary" className="rounded-full">{bt.fit(match.score)}</Badge>
                                   </div>
-                                  <p className="mt-1 text-xs font-semibold text-primary">{creator.niche}</p>
-                                  <p className="mt-1 text-xs text-muted-foreground">{primaryPlatform?.name ?? 'Platform'} · {formatFollowers(primaryPlatform?.followers ?? 0)} followers · {creator.engagementRate}% engagement</p>
+                                  <p className="mt-1 text-xs font-semibold text-primary">{categoryLabel(creator.niche)}</p>
+                                  <p className="mt-1 text-xs text-muted-foreground">{primaryPlatform?.name ?? bt.platforms} · {bt.followersCount(formatFollowers(primaryPlatform?.followers ?? 0))} · {bt.engagementPct(creator.engagementRate)}</p>
                                 </div>
                               </div>
                             </div>
@@ -495,11 +501,11 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                             </div>
                             <div className="mt-4 flex flex-wrap justify-end gap-2">
                               <Button variant="outline" size="sm" className="border-border bg-white" onClick={() => setSelectedCreatorId(creator.id)}>
-                                View profile
+                                {bt.viewProfile}
                               </Button>
                               <Button size="sm" className="bg-primary text-white" onClick={() => void inviteCreator(creator, match.score)} disabled={invitingCreatorId === creator.id}>
                                 {invitingCreatorId === creator.id ? <Loader2 className="size-3.5 animate-spin" /> : <Handshake className="size-3.5" />}
-                                Invite
+                                {bt.invite}
                               </Button>
                             </div>
                           </div>
@@ -524,15 +530,15 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-foreground">
-                        {matchedCreators.length} creator{matchedCreators.length > 1 ? 's' : ''} shortlisted
+                        {bt.shortlistedCount(matchedCreators.length)}
                       </p>
-                      <p className="text-xs text-muted-foreground">Select a campaign below to invite them</p>
+                      <p className="text-xs text-muted-foreground">{bt.selectCampaignBelow}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Select value={selectedCampaignId} onValueChange={setSelectedCampaignId}>
                       <SelectTrigger className="h-8 w-full rounded-[6px] border-border bg-white text-xs sm:w-auto sm:min-w-[200px]">
-                        <SelectValue placeholder={inviteCampaigns.length ? 'Choose campaign' : 'No active campaigns'} />
+                        <SelectValue placeholder={inviteCampaigns.length ? bt.chooseCampaign : bt.noActiveCampaigns} />
                       </SelectTrigger>
                       <SelectContent>
                         {inviteCampaigns.map(campaign => (
@@ -553,7 +559,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                       }}
                     >
                       <Handshake className="size-3.5" />
-                      Invite all
+                      {bt.inviteAll}
                     </Button>
                     <Button
                       variant="ghost"
@@ -561,7 +567,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                       className="h-8 text-xs text-muted-foreground"
                       onClick={() => setMatchedCreators([])}
                     >
-                      Clear
+                      {bt.clear}
                     </Button>
                   </div>
                 </div>
@@ -584,8 +590,8 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                 {filteredCreators.length === 0 ? (
                   <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
                     <Users className="mb-3 size-8 text-muted-foreground/50" />
-                    <p className="text-sm font-medium">No creators match this capability filter</p>
-                    <p className="mt-1 text-sm text-muted-foreground">Adjust category, platform, readiness, or reach requirements.</p>
+                    <p className="text-sm font-medium">{bt.noCreatorsMatch}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{bt.adjustFilters}</p>
                   </div>
                 ) : (
                   <div className={cn(creatorView === 'list' ? 'divide-y divide-border' : 'grid gap-3 p-4 md:grid-cols-2')}>
@@ -617,7 +623,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                                 {creator.verified && (
                                 <span className="rank-chip bg-primary/10 text-primary border-primary/20">
                                     <CheckCircle2 className="size-3" />
-                                    Verified creator
+                                    {bt.verifiedCreator}
                                   </span>
                                 )}
                                 <span className={cn('rank-chip', rankStyle(creator.badge))}>
@@ -625,19 +631,19 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                                   {rankLabel(creator.badge)}
                                 </span>
                               </div>
-                              <p className="mt-1 text-xs font-medium text-primary">{creator.niche}</p>
+                              <p className="mt-1 text-xs font-medium text-primary">{categoryLabel(creator.niche)}</p>
                               <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{creator.bio}</p>
-                              <p className="mt-1.5 text-xs text-muted-foreground lg:hidden">{primaryPlatform.name} · {formatFollowers(primaryPlatform.followers)} followers · {creator.engagementRate}% eng.</p>
+                              <p className="mt-1.5 text-xs text-muted-foreground lg:hidden">{primaryPlatform.name} · {bt.followersCount(formatFollowers(primaryPlatform.followers))} · {bt.engShort(creator.engagementRate)}</p>
                             </div>
                           </div>
 
                           <div className="hidden lg:block">
                             <p className="text-sm font-medium">{primaryPlatform.name}</p>
-                            <p className="text-xs text-muted-foreground">{formatFollowers(primaryPlatform.followers)} followers</p>
+                            <p className="text-xs text-muted-foreground">{bt.followersCount(formatFollowers(primaryPlatform.followers))}</p>
                           </div>
 
                           <div className="hidden lg:grid lg:grid-cols-1 lg:gap-2">
-                            <Metric label="Engagement rate" value={`${creator.engagementRate}%`} />
+                            <Metric label={bt.engagementRate} value={`${creator.engagementRate}%`} />
                           </div>
 
                           <div className="flex items-center justify-end gap-2">
@@ -655,7 +661,7 @@ const approvedCreators = allCreators.filter(c => c.approvalStatus === 'approved'
                               }}
                             >
                               <Handshake className="size-3.5" />
-                              {matchedCreators.includes(creator.id) ? 'Shortlisted' : 'Shortlist'}
+                              {matchedCreators.includes(creator.id) ? bt.shortlisted : bt.shortlist}
                             </Button>
                           </div>
                         </div>
@@ -734,6 +740,8 @@ function CreatorPortfolioOverlay({
   onInvite: (campaignId: string) => void;
   onClose: () => void;
 }) {
+  const bt = useBrandT();
+  const categoryLabel = useCategoryLabel();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteCampaignId, setInviteCampaignId] = useState('');
   const { month, year } = getMonthYear();
@@ -750,15 +758,9 @@ function CreatorPortfolioOverlay({
     .filter(engagement => engagement.status === 'matched' || engagement.status === 'in_discussion' || engagement.status === 'accepted' || engagement.status === 'active')
     .map(engagement => campaigns.find(campaign => campaign.id === engagement.campaignId))
     .filter((campaign): campaign is Campaign => Boolean(campaign));
-  const skillTags = [
-    creator.niche,
-    'Campus storytelling',
-    'Short-form video',
-    'Student lifestyle',
-    'Brand-safe content',
-    'Campaign CTA',
-    ...creator.platforms.slice(0, 2).map(platform => platform.name),
-  ];
+  // Real categories only (this used to append invented skills such as
+  // "Brand-safe content" to every creator).
+  const skillTags = creator.contentCategories?.length ? creator.contentCategories : [creator.niche];
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-950/40 p-0 sm:p-4">
@@ -767,7 +769,7 @@ function CreatorPortfolioOverlay({
           type="button"
           onClick={onClose}
           className="absolute right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          aria-label="Close creator profile"
+          aria-label={bt.closeProfile}
         >
           <X className="size-4" />
         </button>
@@ -789,15 +791,15 @@ function CreatorPortfolioOverlay({
           </div>
 
           <div className="mt-5 space-y-4">
-            <OverlayInfo icon={<DollarSign className="size-4" />} label="Rank status" value={monthlyPerformance.currentRank} />
-            <OverlayInfo icon={<ShieldCheck className="size-4" />} label="Category / niche" value={creator.niche} />
-            <OverlayInfo icon={<TrendingUp className="size-4" />} label="Engagement rate" value={`${creator.engagementRate}%`} />
-            <OverlayInfo icon={<Users className="size-4" />} label="Follower count" value={formatFollowers(totalFollowers)} />
-            <OverlayInfo icon={<Briefcase className="size-4" />} label="Content style" value="Campus lifestyle, reels, stories" />
+            <OverlayInfo icon={<DollarSign className="size-4" />} label={bt.rankStatus} value={monthlyPerformance.currentRank} />
+            <OverlayInfo icon={<ShieldCheck className="size-4" />} label={bt.categoryNiche} value={categoryLabel(creator.niche)} />
+            <OverlayInfo icon={<TrendingUp className="size-4" />} label={bt.engagementRate} value={`${creator.engagementRate}%`} />
+            <OverlayInfo icon={<Users className="size-4" />} label={bt.followerCount} value={formatFollowers(totalFollowers)} />
+            <OverlayInfo icon={<GraduationCap className="size-4" />} label={bt.university} value={[creator.faculty, creator.university].filter(Boolean).join(' · ') || bt.notSet} />
           </div>
 
           <div className="mt-6 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold text-foreground">Platforms</h3>
+            <h3 className="text-sm font-semibold text-foreground">{bt.platforms}</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {creator.platforms.map(platform => (
                 <PlatformProfileCard key={`${platform.name}-${platform.handle}`} platform={platform} />
@@ -806,17 +808,20 @@ function CreatorPortfolioOverlay({
           </div>
 
           <div className="mt-6 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold text-foreground">Contacts</h3>
-            <a className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary" href={`mailto:${creator.name.toLowerCase().replace(/\s+/g, '.')}@rollerkluster.com`}>
-              <Mail className="size-4" />
-              {creator.name.toLowerCase().replace(/\s+/g, '.')}@rollerkluster.com
-            </a>
-            {primaryPlatform && (
-              <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                <ExternalLink className="size-4" />
-                {primaryPlatform.handle}
-              </p>
-            )}
+            <h3 className="text-sm font-semibold text-foreground">{bt.socialAccounts}</h3>
+            {/* Real handles only — this used to show an invented name@rollerkluster.com address. */}
+            <ul className="mt-3 space-y-2">
+              {creator.platforms.map(platform => (
+                <li key={`${platform.name}-${platform.handle}`} className="flex items-center gap-2 text-sm">
+                  <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
+                  {platform.url ? (
+                    <a href={platform.url} target="_blank" rel="noreferrer" className="truncate font-semibold text-primary hover:underline">{platform.name} {platform.handle}</a>
+                  ) : (
+                    <span className="truncate font-semibold">{platform.name} {platform.handle}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
         </aside>
 
@@ -828,34 +833,25 @@ function CreatorPortfolioOverlay({
                   <h2 className="text-xl font-semibold tracking-normal text-foreground sm:text-2xl">{creator.name}</h2>
                   {creator.verified && <CheckCircle2 className="size-5 text-primary" />}
                 </div>
-                <p className="mt-1 text-sm font-semibold text-muted-foreground">{monthlyPerformance.currentRank} Campus Creator</p>
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">{bt.campusCreator(monthlyPerformance.currentRank)}</p>
               </div>
-              <Button variant="ghost" size="icon" className="shrink-0">
-                <MoreHorizontal className="size-4" />
-              </Button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button className="bg-primary text-white">
-                <Mail className="size-4" />
-                Message
-              </Button>
               <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" className="border-border bg-white">
-                    Invite to Campaign
+                  <Button className="bg-primary text-white">
+                    {bt.inviteToCampaign}
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Invite {creator.name} to a campaign</DialogTitle>
-                    <DialogDescription>
-                      Send a campaign invitation that will appear on the creator side.
-                    </DialogDescription>
+                    <DialogTitle>{bt.inviteTitle(creator.name)}</DialogTitle>
+                    <DialogDescription>{bt.inviteDesc}</DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-3">
                     <Select value={inviteCampaignId} onValueChange={setInviteCampaignId}>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder={inviteCampaigns.length ? 'Choose campaign' : 'No available campaigns'} />
+                        <SelectValue placeholder={inviteCampaigns.length ? bt.chooseCampaign : bt.noAvailableCampaigns} />
                       </SelectTrigger>
                       <SelectContent>
                         {inviteCampaigns.map(campaign => (
@@ -867,7 +863,7 @@ function CreatorPortfolioOverlay({
                     </Select>
                     {activeInvitations.length > 0 && (
                       <div className="rounded-[10px] border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
-                        Already invited to {activeInvitations.map(campaign => campaign.title).join(', ')}.
+                        {bt.alreadyInvited(activeInvitations.map(campaign => campaign.title).join(', '))}
                       </div>
                     )}
                   </div>
@@ -882,7 +878,7 @@ function CreatorPortfolioOverlay({
                         setInviteOpen(false);
                       }}
                     >
-                      Send invitation
+                      {bt.sendInvitation}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
@@ -892,17 +888,17 @@ function CreatorPortfolioOverlay({
           </header>
 
           <section className="grid gap-3 border-b border-border py-5 sm:grid-cols-2 xl:grid-cols-4">
-            <OverlayStat label="Rank Progress" value={`${monthlyPerformance.rankProgressPercentage}%`} />
-            <OverlayStat label="Approved" value={monthlyPerformance.totalContentApproved} />
-            <OverlayStat label="Monthly Views" value={formatFollowers(monthlyPerformance.totalViews)} />
-            <OverlayStat label="Creator Score" value={creator.reputationScore} />
+            <OverlayStat label={bt.rankProgress} value={`${monthlyPerformance.rankProgressPercentage}%`} />
+            <OverlayStat label={bt.approved} value={monthlyPerformance.totalContentApproved} />
+            <OverlayStat label={bt.monthlyViews} value={formatFollowers(monthlyPerformance.totalViews)} />
+            <OverlayStat label={bt.creatorScore} value={creator.reputationScore} />
           </section>
 
           <section className="border-b border-border py-5">
-            <h3 className="text-sm font-semibold text-foreground">Approved Content Examples</h3>
+            <h3 className="text-sm font-semibold text-foreground">{bt.approvedExamples}</h3>
             <div className="mt-4 space-y-3">
               {approvedSubmissions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No approved content examples yet.</p>
+                <p className="text-sm text-muted-foreground">{bt.noApprovedExamples}</p>
               ) : approvedSubmissions.slice(0, 3).map(submission => {
                 const campaign = campaigns.find(item => item.id === submission.campaignId);
                 return (
@@ -912,7 +908,7 @@ function CreatorPortfolioOverlay({
                         <p className="truncate text-sm font-semibold">{submission.title}</p>
                         <p className="mt-1 text-xs text-muted-foreground">{campaign?.title ?? 'Campaign'} · {submission.platform ?? 'Content'}</p>
                       </div>
-                      <p className="shrink-0 text-xs font-semibold text-primary">{(submission.views ?? 0).toLocaleString()} views</p>
+                      <p className="shrink-0 text-xs font-semibold text-primary">{bt.viewsCount((submission.views ?? 0).toLocaleString())}</p>
                     </div>
                   </a>
                 );
@@ -921,21 +917,21 @@ function CreatorPortfolioOverlay({
           </section>
 
           <section className="border-b border-border py-5">
-            <h3 className="text-sm font-semibold text-foreground">Skills / Content Categories</h3>
+            <h3 className="text-sm font-semibold text-foreground">{bt.contentCategories}</h3>
             <div className="mt-4 flex flex-wrap gap-2">
               {Array.from(new Set(skillTags)).map(tag => (
-                <Badge key={tag} variant="outline" className="rounded-full border-border bg-white">{tag}</Badge>
+                <Badge key={tag} variant="outline" className="rounded-full border-border bg-white">{categoryLabel(tag)}</Badge>
               ))}
             </div>
           </section>
 
           <section className="py-5">
-            <h3 className="text-sm font-semibold text-foreground">Performance Summary</h3>
+            <h3 className="text-sm font-semibold text-foreground">{bt.performanceSummary}</h3>
             <div className="mt-4 grid gap-3 md:grid-cols-3">
-              <OverlayStat label="Impressions" value={formatFollowers(monthlyPerformance.totalImpressions)} />
-              <OverlayStat label="Avg. Engagement" value={`${monthlyPerformance.averageEngagementRate}%`} />
+              <OverlayStat label={bt.impressions} value={formatFollowers(monthlyPerformance.totalImpressions)} />
+              <OverlayStat label={bt.avgEngagement} value={`${monthlyPerformance.averageEngagementRate}%`} />
               <OverlayStat
-                label="Completion Rate"
+                label={bt.completionRate}
                 value={`${creator.totalEngagements > 0 ? Math.round((creator.completedEngagements / creator.totalEngagements) * 100) : 0}%`}
               />
             </div>
@@ -959,6 +955,7 @@ function OverlayInfo({ icon, label, value }: { icon: React.ReactNode; label: str
 }
 
 function PlatformProfileCard({ platform }: { platform: Creator['platforms'][number] }) {
+  const bt = useBrandT();
   const Icon = getPlatformIcon(platform.name);
   const logoSrc = getPlatformLogo(platform.name);
   const clickable = Boolean(platform.url);
@@ -983,7 +980,7 @@ function PlatformProfileCard({ platform }: { platform: Creator['platforms'][numb
       target="_blank"
       rel="noreferrer"
       className="flex size-11 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-white text-primary transition hover:-translate-y-0.5 hover:border-primary/20 hover:bg-blue-50 hover:shadow-sm"
-      aria-label={`Open ${platform.name} profile for ${platform.handle}`}
+      aria-label={bt.openPlatformProfile(platform.name, platform.handle)}
     >
       {content}
     </a>

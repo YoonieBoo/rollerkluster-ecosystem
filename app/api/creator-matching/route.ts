@@ -23,6 +23,8 @@ type CreatorSnapshot = {
 type MatchRequest = {
   prompt?: string;
   creators?: CreatorSnapshot[];
+  /** UI language; reasons and noMatchMessage are written in it. */
+  language?: 'en' | 'th';
 };
 
 type MatchResult = {
@@ -93,7 +95,7 @@ export async function POST(request: Request) {
     ? allRanked.filter(r => r.score >= 45)
     : allRanked.filter(r => r.score >= 30)
   ).slice(0, 8);
-  const aiResult = openAiApiKey ? await explainWithOpenAI(prompt, creators, ranked).catch((error) => {
+  const aiResult = openAiApiKey ? await explainWithOpenAI(prompt, creators, ranked, body.language === 'th' ? 'th' : 'en').catch((error) => {
     console.error('AI creator matching failed', error);
     return null;
   }) : null;
@@ -182,7 +184,7 @@ function rankCreators(prompt: string, creators: CreatorSnapshot[]): MatchResult[
     .sort((a, b) => b.score - a.score);
 }
 
-async function explainWithOpenAI(prompt: string, creators: CreatorSnapshot[], ranked: MatchResult[]): Promise<AiResponse> {
+async function explainWithOpenAI(prompt: string, creators: CreatorSnapshot[], ranked: MatchResult[], language: 'en' | 'th' = 'en'): Promise<AiResponse> {
   const shortlisted = ranked.map(match => {
     const creator = creators.find(item => item.id === match.creatorId);
     return {
@@ -250,7 +252,7 @@ Always prioritize quality of match over quantity. It is better to return 2 highl
 
 Return only valid JSON using this exact shape:
 { "matches": [{ "creatorId": "id", "score": 85, "reasons": ["reason 1", "reason 2"] }], "noMatchMessage": "" }
-Use the provided creator ids only. Leave noMatchMessage as empty string when matches are found.`,
+Use the provided creator ids only. Leave noMatchMessage as empty string when matches are found.${language === 'th' ? '\nWrite every "reasons" entry and the noMatchMessage in Thai (keep creator names, platform names and numbers as they are).' : ''}`,
         },
         {
           role: 'user',
