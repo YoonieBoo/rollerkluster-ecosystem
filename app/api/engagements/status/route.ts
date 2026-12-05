@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type { Engagement } from '@/lib/mock-data';
+import { notifyCreator } from '@/lib/notify-creator';
 
 type StatusRequest = {
   engagementId?: string;
@@ -107,6 +108,32 @@ export async function POST(request: Request) {
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
+  }
+
+  // Tell the creator when the brand answers their join request.
+  const answeredJoinRequest = ownsCampaign
+    && engagement.status === 'requested'
+    && (body.status === 'accepted' || body.status === 'declined');
+  if (answeredJoinRequest) {
+    const { data: campaign } = await adminClient
+      .from('campaigns')
+      .select('name')
+      .eq('id', engagement.campaign_id)
+      .maybeSingle();
+    const campaignTitle = typeof campaign?.name === 'string' && campaign.name.trim() ? campaign.name : 'a campaign';
+    const accepted = body.status === 'accepted';
+    const notified = await notifyCreator(adminClient, engagement.creator_id, accepted
+      ? {
+          title: 'Join request accepted / คำขอเข้าร่วมได้รับการตอบรับ',
+          body: `You're in! The brand accepted your request to join ${campaignTitle}.`,
+          url: `/campaigns/${engagement.campaign_id}`,
+        }
+      : {
+          title: 'Join request not accepted / คำขอเข้าร่วมไม่ได้รับการตอบรับ',
+          body: `The brand did not accept your request to join ${campaignTitle} this time.`,
+          url: '/my-campaigns',
+        });
+    return NextResponse.json({ ok: true, notified });
   }
 
   return NextResponse.json({ ok: true });

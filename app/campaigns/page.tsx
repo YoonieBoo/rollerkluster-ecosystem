@@ -166,6 +166,7 @@ export default function CampaignManagement() {
             {filteredCampaigns.map(campaign => {
               const campaignEngagements = engagements.filter(e => e.campaignId === campaign.id);
               const summary = getEngagementSummary(campaignEngagements);
+              const joinRequests = campaignEngagements.filter(e => e.status === 'requested').length;
               const acceptedTarget = 2;
               const assignmentsNeeded = Math.max(0, acceptedTarget - summary.accepted);
               const completion = campaign.status === 'completed' ? 100 : Math.min(100, Math.round((summary.accepted / acceptedTarget) * 100));
@@ -177,6 +178,9 @@ export default function CampaignManagement() {
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h2 className="section-heading">{campaign.title}</h2>
                       <Badge variant="outline" className={cn('rounded-full', statusTone(campaign.status))}>{statusLabel(campaign.status)}</Badge>
+                      {joinRequests > 0 && (
+                        <Badge className="rounded-full bg-primary text-white">{joinRequests} join request{joinRequests === 1 ? '' : 's'}</Badge>
+                      )}
                     </div>
                     <p className="text-sm font-medium text-primary">{campaign.brand} campaign request</p>
                     <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
@@ -221,7 +225,9 @@ export default function CampaignManagement() {
 function getEngagementSummary(campaignEngagements: { status: string }[]) {
   return campaignEngagements.reduce(
     (summary, engagement) => {
-      if (engagement.status === 'declined') {
+      if (engagement.status === 'requested') {
+        // join requests are shown separately, not as pending invites
+      } else if (engagement.status === 'declined') {
         summary.declined += 1;
       } else if (engagement.status === 'accepted' || engagement.status === 'active' || engagement.status === 'completed') {
         summary.accepted += 1;

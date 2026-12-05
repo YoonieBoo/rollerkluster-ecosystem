@@ -127,7 +127,7 @@ function BrandInbox() {
   });
   const pending = creators.filter(c => c.approvalStatus === 'pending');
   const openCampaigns = campaigns.filter(c => c.status !== 'completed');
-  const latest = engagements.slice().reverse();
+  const latest = engagements.filter(e => e.status !== 'requested').slice().reverse();
   const demoCreator = creators.find(c => c.id === 'creator-1') ?? creators.find(c => c.approvalStatus === 'approved') ?? creators[0];
   const creator = buildCurrentCreator({ demoCreator, creatorProfile, sessionUser, sessionEmail, avatarUrl: creatorAvatarUrl });
   const creatorEngagements = engagements.filter(engagement => engagement.creatorId === creator?.id);
@@ -141,6 +141,17 @@ function BrandInbox() {
   };
 
   const brandNotifications: InboxItem[] = [
+    ...engagements.filter(e => e.status === 'requested').map(e => {
+      const requester = creators.find(c => c.id === e.creatorId);
+      const campaign = campaigns.find(c => c.id === e.campaignId);
+      return {
+        id: `join-request-${e.id}`,
+        title: `${requester?.name ?? 'A creator'} asked to join ${campaign?.title ?? 'your campaign'}`,
+        meta: 'Accept or reject on the campaign page',
+        tone: 'warning' as const,
+        href: `/campaigns/${e.campaignId}`,
+      };
+    }),
     ...pending.map(c => ({
       id: `creator-application-${c.id}`,
       title: `${c.name} has a creator application`,

@@ -56,6 +56,8 @@ export function Sidebar() {
         (engagement.status === 'matched' || engagement.status === 'in_discussion'),
       ).length
     : 0;
+  // Brands: creators waiting for an answer on a join request.
+  const brandJoinRequestCount = activeRole === 'admin' ? engagements.filter(engagement => engagement.status === 'requested').length : 0;
   const menuItems = menuItemsDef.map(item => ({ ...item, label: t[item.labelKey] }));
   const creatorMenuItems = creatorMenuItemsDef.map(item => ({ ...item, label: t[item.labelKey] }));
   const resolvedCreatorMenuItems = creatorMenuItems.map(item =>
@@ -131,6 +133,11 @@ export function Sidebar() {
                       {activeRole === 'creator' && item.href === '/notifications' && creatorInviteCount > 0 && (
                         <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
                           {creatorInviteCount}
+                        </span>
+                      )}
+                      {activeRole === 'admin' && item.href === '/campaigns' && brandJoinRequestCount > 0 && (
+                        <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white" title="Join requests">
+                          {brandJoinRequestCount}
                         </span>
                       )}
                     </span>
