@@ -130,6 +130,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [activeRole, authHydrated, sessionUser?.id]);
 
+  useEffect(() => {
+    if (!supabase || !authHydrated || activeRole !== 'creator' || !sessionUser?.id) return;
+    const creatorId = sessionUser.id;
+    let mounted = true;
+    void supabase
+      .from('creator_training_completions')
+      .select('module_id')
+      .eq('creator_id', creatorId)
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          console.error('TRAINING COMPLETIONS LOAD FAILED', error);
+          return;
+        }
+        const done = new Set((data ?? []).map(row => row.module_id as string));
+        setTrainingModules(current => current.map(module => ({
+          ...module,
+          completedBy: done.has(module.id)
+            ? Array.from(new Set([...module.completedBy, creatorId]))
+            : module.completedBy.filter(id => id !== creatorId),
+        })));
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [activeRole, authHydrated, sessionUser?.id]);
+
   const recalculateCreator = (creator: Creator): Creator => {
     const trainingCompletion = trainingModules.filter(module => module.completedBy.includes(creator.id)).length;
     const trainingScore = Math.round((trainingCompletion / Math.max(trainingModules.length, 1)) * 10);
@@ -339,6 +366,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const completeTrainingModule = (moduleId: string, creatorId: string) => {
+    // Persist for real signed-in creators (table: creator_training_completions).
+    // Best-effort: if the table isn't there yet, progress stays local.
+    if (supabase && activeRole === 'creator' && sessionUser?.id === creatorId) {
+      void supabase
+        .from('creator_training_completions')
+        .upsert({ creator_id: creatorId, module_id: moduleId }, { onConflict: 'creator_id,module_id', ignoreDuplicates: true })
+        .then(({ error }) => {
+          if (error) console.error('TRAINING COMPLETION SAVE FAILED', error);
+        });
+    }
     setTrainingModules(current => current.map(module => module.id === moduleId
       ? { ...module, completedBy: module.completedBy.includes(creatorId) ? module.completedBy : [...module.completedBy, creatorId] }
       : module,

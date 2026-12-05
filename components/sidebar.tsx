@@ -10,10 +10,12 @@ import {
   Briefcase,
   ChevronLeft,
   Compass,
+  GraduationCap,
   Home,
   Menu,
   Settings,
   ShieldCheck,
+  Trophy,
   UserCircle,
   Users,
   Wallet,
@@ -39,6 +41,8 @@ const creatorMenuItemsDef = [
   { href: '/revenue', labelKey: 'navRevenue' as const, icon: Wallet, group: 'Creator portal' },
   { href: '/creators/creator-1', labelKey: 'myProfile' as const, icon: UserCircle, group: 'Creator portal' },
   { href: '/notifications', labelKey: 'invites' as const, icon: Bell, group: 'Support' },
+  { href: '/training', labelKey: 'navTraining' as const, icon: GraduationCap, group: 'Support' },
+  { href: '/leaderboard', labelKey: 'navLeaderboard' as const, icon: Trophy, group: 'Support' },
 ];
 
 export function Sidebar() {

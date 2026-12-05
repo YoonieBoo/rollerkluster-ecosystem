@@ -2,34 +2,31 @@
 
 import { useMemo, useState } from 'react';
 import { Sidebar } from '@/components/sidebar';
-import { useApp } from '@/lib/app-context';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, CheckCircle2, Clock3, GraduationCap, PlayCircle, ShieldCheck, Users } from 'lucide-react';
-import { useUiStore } from '@/lib/ui-store';
+import { BookOpen, CheckCircle2, Clock3, GraduationCap, PlayCircle, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useCurrentCreator } from '@/lib/use-current-creator';
+import { useT } from '@/lib/language-context';
 
+// Module content comes from lib/mock-data.ts (trainingModules); progress is
+// per signed-in creator and saved to creator_training_completions.
 export default function TrainingHub() {
-  const { trainingModules, creators, completeTrainingModule } = useApp();
-  const { activeRole } = useUiStore();
-  const demoCreatorId = 'creator-1';
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const t = useT();
+  const { trainingModules, creator, completeTrainingModule } = useCurrentCreator();
+  const creatorId = creator?.id ?? '';
+  const [selectedCategory, setSelectedCategory] = useState<string>('__all');
 
-  const categories = ['All', ...Array.from(new Set(trainingModules.map(module => module.category)))];
-  const activeCreator = creators.find(creator => creator.id === demoCreatorId);
-  const completedByCreator = trainingModules.filter(module => module.completedBy.includes(demoCreatorId));
+  const categories = Array.from(new Set(trainingModules.map(module => module.category)));
+  const isDone = (moduleId: string) => trainingModules.find(module => module.id === moduleId)?.completedBy.includes(creatorId) ?? false;
+  const completedCount = trainingModules.filter(module => isDone(module.id)).length;
   const totalMinutes = trainingModules.reduce((sum, module) => sum + module.duration, 0);
-  const creatorProgress = Math.round((completedByCreator.length / Math.max(trainingModules.length, 1)) * 100);
-  const ecosystemProgress = Math.round(
-    trainingModules.reduce((sum, module) => sum + module.completedBy.length / Math.max(creators.length, 1), 0) /
-      Math.max(trainingModules.length, 1) * 100,
-  );
-
+  const progress = Math.round((completedCount / Math.max(trainingModules.length, 1)) * 100);
   const visibleModules = useMemo(
-    () => trainingModules.filter(module => selectedCategory === 'All' || module.category === selectedCategory),
+    () => trainingModules.filter(module => selectedCategory === '__all' || module.category === selectedCategory),
     [selectedCategory, trainingModules],
   );
-  const nextModule = trainingModules.find(module => !module.completedBy.includes(demoCreatorId));
+  const nextModule = trainingModules.find(module => !module.completedBy.includes(creatorId));
 
   return (
     <div className="flex h-screen ecosystem-shell">
@@ -38,31 +35,22 @@ export default function TrainingHub() {
         <div className="page-wrap">
           <header className="page-header">
             <div>
-              <p className="section-label">{activeRole === 'creator' ? 'Creator ecosystem portal' : 'Creator academy'}</p>
-              <h1 className="page-title mt-2">{activeRole === 'creator' ? 'Training & readiness' : 'Creator readiness training'}</h1>
-              <p className="page-description">
-                {activeRole === 'creator'
-                  ? 'Complete the modules that prepare you for campaign expectations, communication standards, and professional delivery.'
-                  : 'Track onboarding coverage, readiness standards, and creator preparedness across the ecosystem.'}
-              </p>
+              <p className="section-label">{t.creatorEcosystemPortal}</p>
+              <h1 className="page-title mt-2">{t.trainingTitle}</h1>
+              <p className="page-description">{t.trainingSub}</p>
             </div>
-            <Badge variant="outline" className="rounded-full border-primary/20 bg-blue-50 px-3 py-1.5 text-primary">
-              {activeRole === 'creator' ? `${creatorProgress}% complete` : `${ecosystemProgress}% ecosystem coverage`}
+            <Badge variant="outline" className="rounded-full border-primary/20 bg-primary/5 px-3 py-1.5 text-primary">
+              {t.percentComplete(progress)}
             </Badge>
           </header>
 
           <section className="mb-6 grid gap-3 md:grid-cols-3">
-            <Metric icon={<BookOpen className="size-4" />} label="Modules" value={trainingModules.length} detail="readiness lessons" />
-            <Metric icon={<Clock3 className="size-4" />} label="Time required" value={`${Math.round(totalMinutes / 60)}h`} detail={`${totalMinutes} minutes total`} />
-            <Metric
-              icon={activeRole === 'creator' ? <CheckCircle2 className="size-4" /> : <Users className="size-4" />}
-              label={activeRole === 'creator' ? 'Completed' : 'Coverage'}
-              value={activeRole === 'creator' ? `${completedByCreator.length}/${trainingModules.length}` : `${ecosystemProgress}%`}
-              detail={activeRole === 'creator' ? activeCreator?.name ?? 'Creator progress' : 'creator completion average'}
-            />
+            <Metric icon={<BookOpen className="size-4" />} label={t.modules} value={trainingModules.length} detail={t.readinessLessons} />
+            <Metric icon={<Clock3 className="size-4" />} label={t.timeRequired} value={`${Math.round(totalMinutes / 60)}h`} detail={t.minutesTotal(totalMinutes)} />
+            <Metric icon={<CheckCircle2 className="size-4" />} label={t.yourProgress} value={`${completedCount}/${trainingModules.length}`} detail={t.percentComplete(progress)} />
           </section>
 
-          {activeRole === 'creator' && nextModule && (
+          {nextModule ? (
             <section className="panel mb-6 overflow-hidden">
               <div className="grid gap-px bg-border lg:grid-cols-[1fr_280px]">
                 <div className="bg-white p-5">
@@ -70,19 +58,24 @@ export default function TrainingHub() {
                     <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-primary">
                       <PlayCircle className="size-4" />
                     </span>
-                    <p className="text-sm font-semibold text-primary">Next recommended module</p>
+                    <p className="text-sm font-semibold text-primary">{t.nextModule}</p>
                   </div>
                   <h2 className="section-heading">{nextModule.title}</h2>
                   <p className="section-subtitle max-w-3xl">{nextModule.description}</p>
                 </div>
                 <div className="flex flex-col justify-center bg-white p-5">
-                  <p className="text-sm font-semibold">{nextModule.duration} minutes</p>
+                  <p className="text-sm font-semibold">{t.minutes(nextModule.duration)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{nextModule.category}</p>
-                  <Button className="mt-4 bg-primary" onClick={() => completeTrainingModule(nextModule.id, demoCreatorId)}>
-                    Complete module
+                  <Button className="mt-4 bg-primary" disabled={!creatorId} onClick={() => completeTrainingModule(nextModule.id, creatorId)}>
+                    {t.completeModule}
                   </Button>
                 </div>
               </div>
+            </section>
+          ) : (
+            <section className="panel mb-6 flex items-center gap-3 p-5 text-sm font-semibold text-primary">
+              <CheckCircle2 className="size-5" />
+              {t.allModulesDone}
             </section>
           )}
 
@@ -90,14 +83,15 @@ export default function TrainingHub() {
             <div className="border-b border-border px-5 py-4">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <h2 className="section-heading">Readiness curriculum</h2>
-                  <p className="section-subtitle">A focused path from onboarding to campaign-ready delivery.</p>
+                  <h2 className="section-heading">{t.curriculum}</h2>
+                  <p className="section-subtitle">{t.curriculumSub}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {categories.map(category => (
+                  {['__all', ...categories].map(category => (
                     <button
                       key={category}
                       type="button"
+                      aria-pressed={selectedCategory === category}
                       onClick={() => setSelectedCategory(category)}
                       className={cn(
                         'rounded-full border px-3 py-1.5 text-xs font-semibold transition',
@@ -106,7 +100,7 @@ export default function TrainingHub() {
                           : 'border-border bg-white text-muted-foreground hover:text-primary',
                       )}
                     >
-                      {category}
+                      {category === '__all' ? t.allCategories : category}
                     </button>
                   ))}
                 </div>
@@ -115,10 +109,9 @@ export default function TrainingHub() {
 
             <div className="divide-y divide-border">
               {visibleModules.map((module, index) => {
-                const completed = module.completedBy.includes(demoCreatorId);
-                const completionPercentage = Math.round((module.completedBy.length / Math.max(creators.length, 1)) * 100);
+                const completed = module.completedBy.includes(creatorId);
                 return (
-                  <div key={module.id} className="grid gap-4 px-5 py-5 lg:grid-cols-[56px_1fr_180px_180px] lg:items-center">
+                  <div key={module.id} className="grid gap-4 px-5 py-5 lg:grid-cols-[56px_1fr_160px_180px] lg:items-center">
                     <div className={cn(
                       'flex size-10 items-center justify-center rounded-full border text-sm font-semibold',
                       completed ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-border bg-muted text-muted-foreground',
@@ -134,28 +127,24 @@ export default function TrainingHub() {
                       <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{module.description}</p>
                     </div>
 
-                    <div>
-                      <div className="mb-2 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-muted-foreground">{activeRole === 'creator' ? 'Your status' : 'Completion'}</span>
-                        <span className="font-semibold">{activeRole === 'creator' ? completed ? 'Done' : 'Open' : `${completionPercentage}%`}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${activeRole === 'creator' ? completed ? 100 : 0 : completionPercentage}%` }} />
-                      </div>
+                    <div className="text-xs">
+                      <span className="font-semibold text-muted-foreground">{t.yourStatus}: </span>
+                      <span className={cn('font-semibold', completed ? 'text-emerald-700' : 'text-foreground')}>{completed ? t.done : t.notStarted}</span>
                     </div>
 
                     <div className="flex items-center justify-between gap-3 lg:justify-end">
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                         <Clock3 className="size-3.5" />
-                        {module.duration} min
+                        {t.minShort(module.duration)}
                       </span>
                       <Button
                         variant={completed ? 'outline' : 'default'}
                         size="sm"
                         className={cn('h-9 text-xs', completed ? 'border-border bg-white' : 'bg-primary')}
-                        onClick={() => activeRole === 'creator' && completeTrainingModule(module.id, demoCreatorId)}
+                        disabled={completed || !creatorId}
+                        onClick={() => completeTrainingModule(module.id, creatorId)}
                       >
-                        {activeRole === 'creator' ? completed ? 'Completed' : 'Complete' : 'Review'}
+                        {completed ? t.done : t.completeModule}
                       </Button>
                     </div>
                   </div>
@@ -165,8 +154,8 @@ export default function TrainingHub() {
           </section>
 
           <section className="mt-6 grid gap-4 md:grid-cols-2">
-            <Guidance icon={<GraduationCap className="size-4" />} title="Campaign expectations" detail="Creators learn deliverable quality, timelines, communication, and approval standards before entering brand work." />
-            <Guidance icon={<ShieldCheck className="size-4" />} title="Quality standards" detail="Training progress supports approval decisions, readiness scoring, and long-term ecosystem trust." />
+            <Guidance icon={<GraduationCap className="size-4" />} title={t.guideExpectationsTitle} detail={t.guideExpectationsDetail} />
+            <Guidance icon={<ShieldCheck className="size-4" />} title={t.guideQualityTitle} detail={t.guideQualityDetail} />
           </section>
         </div>
       </main>

@@ -12,11 +12,15 @@ import { getMonthYear } from '@/lib/creator-performance';
 import { getCreatorMonthlyPerformance } from '@/lib/creator-performance-source';
 import { useUiStore } from '@/lib/ui-store';
 import { brandRankLabel } from '@/lib/platform-utils';
+import { useCategoryLabel, useT } from '@/lib/language-context';
+import { hasSupabaseConfig } from '@/lib/supabase-data';
 
 export default function Leaderboard() {
   const { creators, submissions, campaigns } = useApp();
   const { activeRole, creatorInvitationStatus } = useUiStore();
   const { month, year } = getMonthYear();
+  const t = useT();
+  const categoryLabel = useCategoryLabel();
 
   const topCreators = creators
     .filter(c => c.approvalStatus === 'approved')
@@ -53,16 +57,16 @@ export default function Leaderboard() {
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-500" />
                 )}
               </div>
-              <p className="truncate text-xs text-muted-foreground">{creator.niche}</p>
+              <p className="truncate text-xs text-muted-foreground">{categoryLabel(creator.niche)}</p>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-left sm:flex sm:items-center sm:gap-6 sm:text-right">
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Rank Progress</p>
+              <p className="text-xs text-muted-foreground">{t.rankProgress}</p>
               <p className="font-bold text-foreground">{performance.rankProgressPercentage}%</p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Approved</p>
+              <p className="text-xs text-muted-foreground">{t.approvedShort}</p>
               <p className="font-bold text-foreground">{performance.totalContentApproved}</p>
             </div>
             <div className="inline-flex w-fit items-center gap-1 rounded border border-border bg-white px-2 py-1 text-xs font-semibold text-foreground">
@@ -82,11 +86,12 @@ export default function Leaderboard() {
         <div className="page-wrap">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Badges & Progress</h1>
-            <p className="text-muted-foreground mt-1">Track creator readiness, reputation, verification, and engagement completion across the ecosystem.</p>
+            <h1 className="text-3xl font-bold text-foreground">{t.lbTitle}</h1>
+            <p className="text-muted-foreground mt-1">{t.lbSub}</p>
           </div>
 
-          {creatorInvitationStatus === 'accepted' && (
+          {/* Demo-only banner (AU sample invitation flow) — hidden on real deployments. */}
+          {!hasSupabaseConfig() && creatorInvitationStatus === 'accepted' && (
             <Card className="mb-8 border border-blue-100 bg-blue-50/60 p-5 shadow-sm">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
@@ -104,9 +109,9 @@ export default function Leaderboard() {
             <div className="border-b border-border bg-blue-50/60 p-6">
               <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
                 <Crown className="w-5 h-5 text-amber-500" />
-                Creator Readiness Ranking
+                {t.readinessRanking}
               </h2>
-              <p className="text-sm text-muted-foreground mt-1">Approved creators ordered by readiness score and engagement reliability.</p>
+              <p className="text-sm text-muted-foreground mt-1">{t.readinessRankingSub}</p>
             </div>
             <div className="p-6 space-y-3">
               {topCreators.map((creator, idx) => getCreatorRow(creator, idx + 1))}
@@ -119,14 +124,14 @@ export default function Leaderboard() {
               <div className="border-b border-border bg-emerald-50/60 p-6">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-green-500" />
-                  Progressing Creators
+                  {t.progressing}
                 </h2>
-                <p className="text-xs text-muted-foreground mt-1">Recently added creators building readiness and engagement history.</p>
+                <p className="text-xs text-muted-foreground mt-1">{t.progressingSub}</p>
               </div>
               <div className="p-6 space-y-3">
                 {topRising.map(creator => getCreatorRow(creator))}
                 {topRising.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">No progressing creators recorded yet.</p>
+                  <p className="text-center text-muted-foreground py-8">{t.noProgressing}</p>
                 )}
               </div>
             </Card>
@@ -136,26 +141,26 @@ export default function Leaderboard() {
               <div className="border-b border-border bg-blue-50/60 p-6">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                   <Zap className="w-5 h-5 text-blue-500" />
-                  Recently Verified
+                  {t.recentlyVerified}
                 </h2>
-                <p className="text-xs text-muted-foreground mt-1">Creator profiles recently approved through profile review.</p>
+                <p className="text-xs text-muted-foreground mt-1">{t.recentlyVerifiedSub}</p>
               </div>
               <div className="p-6 space-y-3">
                 {recentlyVerified.map(creator => getCreatorRow(creator))}
                 {recentlyVerified.length === 0 && (
-                  <p className="text-center text-muted-foreground py-8">No recently verified creator profiles.</p>
+                  <p className="text-center text-muted-foreground py-8">{t.noRecentlyVerified}</p>
                 )}
               </div>
             </Card>
           </div>
 
           {/* Achievement Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
             <Card className="p-6 border border-border rounded-xl shadow-sm">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">Engagement Quality</h3>
-                  <p className="text-xs text-muted-foreground mt-1">Strongest engagement rates among approved creators.</p>
+                  <h3 className="text-lg font-semibold text-foreground">{t.engagementQuality}</h3>
+                  <p className="text-xs text-muted-foreground mt-1">{t.engagementQualitySub}</p>
                 </div>
                 <Star className="w-5 h-5 text-amber-500" />
               </div>
@@ -176,30 +181,8 @@ export default function Leaderboard() {
             <Card className="p-6 border border-border rounded-xl shadow-sm">
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">Readiness Quality</h3>
-                  <p className="text-xs text-muted-foreground mt-1">Highest readiness and content evaluation scores.</p>
-                </div>
-                <Zap className="w-5 h-5 text-blue-500" />
-              </div>
-              <div className="space-y-2">
-                {creators
-                  .filter(c => c.approvalStatus === 'approved')
-                  .sort((a, b) => b.contentQualityScore - a.contentQualityScore)
-                  .slice(0, 3)
-                  .map((creator, idx) => (
-                    <div key={creator.id} className="flex items-center justify-between p-2 bg-background rounded">
-                      <p className="text-sm font-medium text-foreground">{creator.name}</p>
-                      <p className="text-sm font-bold text-primary">{creator.contentQualityScore.toFixed(1)}</p>
-                    </div>
-                  ))}
-              </div>
-            </Card>
-
-            <Card className="p-6 border border-border rounded-xl shadow-sm">
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground">Engagement Experience</h3>
-                  <p className="text-xs text-muted-foreground mt-1">Most completed structured creator-brand engagements.</p>
+                  <h3 className="text-lg font-semibold text-foreground">{t.engagementExperience}</h3>
+                  <p className="text-xs text-muted-foreground mt-1">{t.engagementExperienceSub}</p>
                 </div>
                 <Crown className="w-5 h-5 text-amber-500" />
               </div>
