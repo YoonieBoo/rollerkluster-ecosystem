@@ -410,7 +410,7 @@ function ConnectLineSection({ userId }: { userId: string }) {
   };
 
   return (
-    <section className="panel overflow-hidden">
+    <section id="line" className="panel scroll-mt-6 overflow-hidden">
       <div className="border-b border-border px-5 py-4">
         <div className="flex items-start justify-between gap-4">
           <div>

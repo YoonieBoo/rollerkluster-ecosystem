@@ -106,6 +106,8 @@ type RealCreatorApplication = {
   onboardingCompleted: boolean | null;
   verificationStatus: string;
   createdAt: string | null;
+  /** False for creators who signed up but never finished onboarding. */
+  hasProfile: boolean;
 };
 
 type LifecycleStage = 'registered' | 'submitted' | 'pending' | 'approved' | 'rejected';
@@ -142,13 +144,32 @@ export default function GovernanceAdmin() {
       .order('created_at', { ascending: false });
     if (error) { console.error('fetchRealApplicants:', error.message); return; }
     if (!data) return;
-    const userIds = data.map(row => row.user_id as string);
+    // All creator accounts, so the team can also follow up with creators who
+    // signed up but never finished onboarding (they have no profile row).
     const { data: users } = await supabase
       .from('users')
-      .select('id, email')
-      .in('id', userIds);
+      .select('id, email, full_name, created_at')
+      .eq('role', 'creator');
     const emailMap = Object.fromEntries((users ?? []).map(u => [u.id as string, u.email as string]));
-    setRealApplicants(data.map(row => ({
+    const profileIds = new Set(data.map(row => row.user_id as string));
+    const unfinished: RealCreatorApplication[] = (users ?? [])
+      .filter(u => !profileIds.has(u.id as string))
+      .map(u => ({
+        userId: u.id as string,
+        creatorName: (u.full_name as string | null) ?? null,
+        email: (u.email as string | null) ?? null,
+        platform: '',
+        socialHandle: '',
+        followerCount: null,
+        contentCategories: [],
+        university: null,
+        faculty: null,
+        onboardingCompleted: false,
+        verificationStatus: 'not_started',
+        createdAt: (u.created_at as string | null) ?? null,
+        hasProfile: false,
+      }));
+    setRealApplicants([...data.map(row => ({
       userId: row.user_id as string,
       creatorName: row.creator_name as string | null,
       email: emailMap[row.user_id as string] ?? null,
@@ -161,7 +182,8 @@ export default function GovernanceAdmin() {
       onboardingCompleted: row.onboarding_completed as boolean | null,
       verificationStatus: (row.verification_status as string) ?? 'pending_review',
       createdAt: row.created_at as string | null,
-    })));
+      hasProfile: true,
+    })), ...unfinished]);
   };
 
   const setVerification = async (userId: string, verificationStatus: 'verified' | 'rejected') => {
@@ -312,7 +334,8 @@ export default function GovernanceAdmin() {
                         : applicant.verificationStatus === 'rejected'
                           ? creatorApprovalStatusStyles.rejected
                           : creatorApprovalStatusStyles.pending;
-                      const statusText = applicant.verificationStatus === 'verified' ? bt.approved
+                      const statusText = !applicant.hasProfile ? bt.signupNotFinished
+                        : applicant.verificationStatus === 'verified' ? bt.approved
                         : applicant.verificationStatus === 'rejected' ? bt.rejected : bt.pending;
                       const displayName = applicant.creatorName ?? applicant.email ?? 'Creator';
                       const isActing = approvingId === applicant.userId;
@@ -360,6 +383,7 @@ export default function GovernanceAdmin() {
 
                           <div className="flex items-center justify-between gap-3 xl:justify-end">
                             <p className="text-[11px] font-semibold uppercase text-muted-foreground xl:hidden">{bt.colAction}</p>
+                            {applicant.hasProfile && (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="size-8 rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700" disabled={isActing}>
@@ -377,6 +401,7 @@ export default function GovernanceAdmin() {
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
+                            )}
                           </div>
                         </div>
                       );

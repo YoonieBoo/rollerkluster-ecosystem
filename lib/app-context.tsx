@@ -128,9 +128,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setCreators(current => mergeCreators(current, creatorsResult.value));
         }
         if (engagementsResult.status === 'fulfilled') {
-          setEngagements(activeRole === 'admin'
-            ? engagementsResult.value.filter(engagement => visibleToBrand(engagement.campaignId))
-            : engagementsResult.value);
+          // Drop engagements whose campaign no longer exists (deleted in
+          // RollerKluster) — for brands also those on other brands' campaigns.
+          // Otherwise creators got invite badges for campaigns they cannot open.
+          setEngagements(engagementsResult.value.filter(engagement => visibleToBrand(engagement.campaignId)));
         }
       });
     });

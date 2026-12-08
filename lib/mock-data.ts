@@ -46,6 +46,8 @@ export interface Campaign {
   description: string;
   brand: string;
   budget: number;
+  /** False when the campaign has no published brief yet (creators see placeholder text). Undefined in demo data. */
+  briefReady?: boolean;
   startDate: string;
   endDate: string;
   targetNiches: string[];

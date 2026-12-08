@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { initials, statusTone, TierBadge } from '@/lib/platform-utils';
 import { useUiStore } from '@/lib/ui-store';
+import { CreatorPrompts } from '@/components/creator-prompts';
 import { useCategoryLabel, useStatusText, useT } from '@/lib/language-context';
 import { useBrandT } from '@/lib/translations-brand';
 import {
@@ -350,6 +351,8 @@ function CreatorPortal() {
               />
             </div>
           </header>
+
+          <CreatorPrompts />
 
           <section className="space-y-6">
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

@@ -111,6 +111,9 @@ export default function CreatorCampaignsPage() {
                 const previous = engagementFor(campaign.id);
                 return (
                   <CampaignRow key={campaign.id} campaign={campaign} deadlineLabel={t.deadline} showNiches>
+                    {campaign.briefReady === false && (
+                      <Badge variant="outline" className="rounded-full border-amber-200 bg-amber-50 text-amber-700">{t.briefComingSoon}</Badge>
+                    )}
                     <Button
                       size="sm"
                       className="bg-primary text-white"

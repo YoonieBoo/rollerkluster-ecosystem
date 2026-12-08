@@ -124,6 +124,25 @@ export async function fetchCreatorSubmissions() {
 // must read the real thing rather than keeping its own separate copy of
 // brief content, so the two apps can never show a creator something
 // different from what a manager actually wrote.
+type KlustersBriefExtras = {
+  budget?: number;
+  target_niches?: string[];
+  min_followers?: number;
+  goals?: string[];
+  requirements?: string[];
+};
+
+/** Brief fields only this app writes (see insertCampaign). */
+function getRawBriefExtras(raw: string | null): KlustersBriefExtras {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as { klusters?: KlustersBriefExtras };
+    return parsed.klusters && typeof parsed.klusters === 'object' ? parsed.klusters : {};
+  } catch {
+    return {};
+  }
+}
+
 function getRawBriefStatus(raw: string | null): string | null {
   if (!raw) return null;
   try {
@@ -189,7 +208,55 @@ export async function insertCampaign(campaign: Campaign, brandOwnerId: string) {
       campaign_end_date: campaign.endDate,
     }),
   });
-  return mapCampaignFromRow(row[0]);
+  const saved = row[0];
+
+  // Everything else the brand typed (description, goals, platforms, budget…)
+  // goes in a published brief — the same place RollerKluster keeps it, so
+  // both apps show creators the same brief. Previously it was never saved,
+  // so the campaign came back with placeholder text after a reload.
+  const publishedAt = new Date().toISOString();
+  const rawBrief = {
+    status: 'published',
+    published_at: publishedAt,
+    campaign_id: saved.id,
+    objective: campaign.description,
+    goal: campaign.goals.join('\n'),
+    audience: campaign.targetAudience ?? '',
+    target_audience: campaign.targetAudience ?? '',
+    content_direction: campaign.contentType,
+    platforms: campaign.targetPlatforms,
+    submission_deadline: campaign.endDate,
+    contact_support: '',
+    poster_image_urls: [],
+    // Fields only this app uses; RollerKluster ignores them.
+    klusters: {
+      budget: campaign.budget,
+      target_niches: campaign.targetNiches,
+      min_followers: campaign.minFollowers,
+      goals: campaign.goals,
+      requirements: campaign.requirements,
+    },
+  };
+  try {
+    const briefRows = await supabaseRequest<BriefRow[]>('/rest/v1/briefs?select=id,campaign_id,objective,target_audience,content_direction,platforms,poster_image_urls,raw_brief,updated_at', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        campaign_id: saved.id,
+        raw_brief: JSON.stringify(rawBrief),
+        objective: campaign.description || null,
+        target_audience: campaign.targetAudience ?? null,
+        content_direction: campaign.contentType || null,
+        platforms: campaign.targetPlatforms,
+        submission_deadline: campaign.endDate || null,
+      }),
+    });
+    return mapCampaignFromRow(saved, briefRows[0]);
+  } catch (error) {
+    // Don't leave a campaign behind without its brief — the brand will retry.
+    await supabaseRequest(`/rest/v1/campaigns?id=eq.${encodeURIComponent(saved.id)}`, { method: 'DELETE' }).catch(() => undefined);
+    throw new Error(`The campaign brief could not be saved, so the campaign was not created. ${error instanceof Error ? error.message : ''}`.trim());
+  }
 }
 
 type CreatorStats = { completed: number; total: number; approved: number; reviewed: number };
@@ -369,6 +436,8 @@ function mapCampaignFromRow(row: CampaignRow, brief?: BriefRow, criteria?: Accep
   // be half-written, so creators should keep seeing the generic fallback
   // text until it's finished, same as before this brief was connected.
   const isPublished = brief ? getRawBriefStatus(brief.raw_brief) === 'published' : false;
+  const extras = isPublished ? getRawBriefExtras(brief?.raw_brief ?? null) : {};
+  const extraList = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : []);
 
   const platforms = toStringArray(brief?.platforms);
   const posterImages = toStringArray(brief?.poster_image_urls);
@@ -387,17 +456,18 @@ function mapCampaignFromRow(row: CampaignRow, brief?: BriefRow, criteria?: Accep
       (isPublished && brief?.target_audience && `${brief.objective ?? ''} ${brief.target_audience}`.trim()) ||
       `${row.client_name} campaign brief`,
     brand: row.client_name,
-    budget: 0,
+    budget: typeof extras.budget === 'number' && Number.isFinite(extras.budget) ? extras.budget : 0,
+    briefReady: isPublished,
     startDate: dateOnly(row.campaign_start_date ?? row.created_at) ?? new Date().toISOString().slice(0, 10),
     endDate: dateOnly(row.campaign_end_date ?? row.created_at) ?? new Date().toISOString().slice(0, 10),
-    targetNiches: ['Creator Campus'],
+    targetNiches: extraList(extras.target_niches).length ? extraList(extras.target_niches) : ['Creator Campus'],
     targetPlatforms: (isPublished && platforms.length ? platforms : undefined) ?? ['Instagram', 'TikTok', 'Facebook'],
-    minFollowers: 0,
+    minFollowers: typeof extras.min_followers === 'number' ? extras.min_followers : 0,
     contentType: (isPublished && brief?.content_direction) || 'Creator content',
-    goals: (isPublished && brief?.objective ? [brief.objective] : undefined) ?? [
-      'Create content according to the campaign brief.',
-    ],
-    requirements: ['Submit a published content link for review.'],
+    goals: extraList(extras.goals).length
+      ? extraList(extras.goals)
+      : (isPublished && brief?.objective ? [brief.objective] : undefined) ?? ['Create content according to the campaign brief.'],
+    requirements: extraList(extras.requirements).length ? extraList(extras.requirements) : ['Submit a published content link for review.'],
     targetAudience: isPublished ? brief?.target_audience ?? undefined : undefined,
     keyMessages: isPublished && keyMessages.length > 0 ? keyMessages : undefined,
     brandRulesDo: isPublished && brandRulesDo.length > 0 ? brandRulesDo : undefined,

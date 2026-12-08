@@ -226,6 +226,8 @@ const brandTranslations = {
     reviewNoteChanges: 'Please revise based on campaign requirements.',
     noFeeYet: 'No fee set',
     setFeeTo: (amount: string) => `Set fee ${amount}`,
+    noBriefWarning: 'This campaign has no published brief, so creators only see placeholder text. Publish the brief in RollerKluster.',
+    signupNotFinished: 'Sign-up not finished',
     // @@en-end
   },
   th: {
@@ -449,6 +451,8 @@ const brandTranslations = {
     reviewNoteChanges: 'กรุณาแก้ไขตามข้อกำหนดของแคมเปญ',
     noFeeYet: 'ยังไม่ได้ตั้งค่าตอบแทน',
     setFeeTo: (amount: string) => `ตั้งค่าตอบแทน ${amount}`,
+    noBriefWarning: 'แคมเปญนี้ยังไม่มีบรีฟที่เผยแพร่ ครีเอเตอร์จะเห็นเพียงข้อความตัวอย่าง กรุณาเผยแพร่บรีฟใน RollerKluster',
+    signupNotFinished: 'ยังสมัครไม่เสร็จ',
     // @@th-end
   },
 } as const;

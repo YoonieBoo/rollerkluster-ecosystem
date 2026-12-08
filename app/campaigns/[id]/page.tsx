@@ -146,6 +146,9 @@ export default function CampaignDetail() {
               </div>
             </div>
 
+            {campaign.briefReady === false && (
+              <p className="border-t border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-800">{bt.noBriefWarning}</p>
+            )}
             <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-4">
               <HeroMetric label={bt.budget} value={formatBaht(campaign.budget)} />
               <HeroMetric label={bt.pendingInvites} value={suggestedEngagements.length + discussionEngagements.length} />
@@ -442,6 +445,7 @@ function CreatorCampaignBrief({
                     {creatorEngagement?.fee !== undefined && <span className="ml-2 text-foreground">· {t.feeLabel} {formatBaht(creatorEngagement.fee)}</span>}
                   </p>
                   <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{campaign.description}</p>
+                  {campaign.briefReady === false && <p className="mt-2 text-xs font-medium text-amber-700">{t.briefComingSoonSub}</p>}
                 </div>
                 {invitationPending && creatorEngagement && (
                   <InviteActions
@@ -453,6 +457,9 @@ function CreatorCampaignBrief({
                 )}
                 {creatorEngagement?.status === 'requested' && (
                   <p className="text-sm text-muted-foreground">{t.requestWaiting}</p>
+                )}
+                {canRequest && campaign.briefReady === false && (
+                  <Badge variant="outline" className="rounded-full border-amber-200 bg-amber-50 text-amber-700">{t.briefComingSoon}</Badge>
                 )}
                 {canRequest && (
                   <Button className="bg-primary text-white" disabled={requesting} onClick={() => void requestToJoin()}>

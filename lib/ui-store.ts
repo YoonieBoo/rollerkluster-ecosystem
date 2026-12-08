@@ -63,6 +63,7 @@ interface UiState {
   saveCreatorOnboarding: (input: SaveCreatorOnboardingInput) => Promise<void>;
   updateCreatorProfile: (input: Omit<SaveCreatorOnboardingInput, 'proofFile'>) => Promise<void>;
   refreshCreatorProfile: () => Promise<void>;
+  confirmCreatorUniversity: () => Promise<void>;
   setCreatorInvitationStatus: (status: CreatorInvitationStatus) => void;
 }
 
@@ -447,6 +448,21 @@ export const useUiStore = create<UiState>((set, get) => ({
       creatorProfile: normalizeCreatorProfileRow(savedRow),
       sessionUser: authUpdateData.user ?? user,
     });
+  },
+  // The creator says the university on file is right. Saving bumps
+  // updated_at, which is what hides the "is this your university?" prompt.
+  confirmCreatorUniversity: async () => {
+    const user = get().sessionUser;
+    const existingProfile = get().creatorProfile;
+    if (!supabase || !user || !existingProfile) throw new Error('You must be signed in.');
+    const { data, error } = await supabase
+      .from('creator_profiles')
+      .update({ university: existingProfile.university ?? null, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    set({ creatorProfile: normalizeCreatorProfileRow(data) });
   },
   refreshCreatorProfile: async () => {
     const user = get().sessionUser;
