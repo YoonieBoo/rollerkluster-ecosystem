@@ -114,6 +114,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     const role = await resolveRole(user);
     await upsertPlatformUser(user, role);
     const creatorProfile = role === 'creator' ? await fetchCreatorProfile(user.id) : null;
+    syncUserUniversity(user.id, creatorProfile?.university);
     const creatorAvatarUrl = await resolveCreatorAvatar(user);
     set({
       activeRole: role === 'creator' ? 'creator' : 'admin',
@@ -144,6 +145,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     const role = user ? await resolveRole(user) : 'brand';
     if (user) await upsertPlatformUser(user, role);
     const creatorProfile = user && role === 'creator' ? await fetchCreatorProfile(user.id) : null;
+    if (user) syncUserUniversity(user.id, creatorProfile?.university);
     const creatorAvatarUrl = user ? await resolveCreatorAvatar(user) : '';
     set({
       activeRole: role === 'creator' ? 'creator' : 'admin',
@@ -350,7 +352,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     }
 
     try {
-      await upsertPlatformUser(user, 'creator', creatorRank);
+      await upsertPlatformUser(user, 'creator', creatorRank, input.university);
     } catch (error) {
       console.error('CREATOR ONBOARDING USER RANK UPDATE FAILED', error);
     }
@@ -431,7 +433,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     }
 
     try {
-      await upsertPlatformUser(user, 'creator', creatorRank);
+      await upsertPlatformUser(user, 'creator', creatorRank, savedRow.university ?? undefined);
       const { error: userNameError } = await supabase
         .from('users')
         .update({ name: creatorName, full_name: creatorName, updated_at: new Date().toISOString() })
@@ -502,7 +504,20 @@ async function resolveRole(user: User): Promise<AuthRole> {
   return 'brand';
 }
 
-async function upsertPlatformUser(user: User, role: AuthRole, creatorRank?: string) {
+// A creator's university lives on their profile; the account row
+// (public.users.university) is kept the same so both apps always agree.
+function syncUserUniversity(userId: string, university: string | undefined | null) {
+  if (!supabase || !university) return;
+  void supabase
+    .from('users')
+    .update({ university })
+    .eq('id', userId)
+    .then(({ error }) => {
+      if (error) console.error('USER UNIVERSITY SYNC FAILED', error);
+    });
+}
+
+async function upsertPlatformUser(user: User, role: AuthRole, creatorRank?: string, university?: string) {
   if (!supabase) return;
   const metadata = user.user_metadata as Record<string, unknown>;
   const metadataAvatar =
@@ -522,6 +537,7 @@ async function upsertPlatformUser(user: User, role: AuthRole, creatorRank?: stri
     provider: unknown;
     updated_at: string;
     creator_rank: string;
+    university?: string;
   } = {
     id: user.id,
     name: typeof metadata.full_name === 'string' ? metadata.full_name : typeof metadata.name === 'string' ? metadata.name : user.email ?? 'User',
@@ -532,6 +548,7 @@ async function upsertPlatformUser(user: User, role: AuthRole, creatorRank?: stri
     provider: user.app_metadata.provider ?? 'email',
     updated_at: new Date().toISOString(),
     creator_rank: creatorRank ?? 'Bronze I',
+    ...(university ? { university } : {}),
   };
   await supabase.from('users').upsert(row, { onConflict: 'id' });
 }
