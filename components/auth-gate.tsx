@@ -196,6 +196,7 @@ function SignUpScreen() {
     password: '',
     confirmPassword: '',
     role: 'creator' as SignInRole,
+    university: '',
   });
   const [localError, setLocalError] = useState('');
   const [success, setSuccess] = useState('');
@@ -228,6 +229,10 @@ function SignUpScreen() {
       setLocalError('Password must be at least 6 characters.');
       return;
     }
+    if (form.role === 'admin' && !form.university) {
+      setLocalError(t.universityRequired);
+      return;
+    }
 
     setSubmitting(true);
     const signedUp = await signUpWithPassword({
@@ -235,6 +240,7 @@ function SignUpScreen() {
       email: form.email.trim(),
       password: form.password,
       role: form.role,
+      university: form.role === 'admin' ? form.university : undefined,
     });
     setSubmitting(false);
     if (signedUp) {
@@ -269,6 +275,16 @@ function SignUpScreen() {
                 </SelectContent>
               </Select>
             </label>
+
+            {form.role === 'admin' && (
+              <OnboardingSelect
+                label={t.university}
+                value={form.university}
+                onChange={(university) => setForm(current => ({ ...current, university }))}
+                placeholder={t.university}
+                options={SIGNUP_UNIVERSITIES}
+              />
+            )}
 
             {(localError || authError) && (
               <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
@@ -540,7 +556,7 @@ function CreatorOnboardingScreen() {
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <OnboardingField label={t.creatorName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Yoonie" />
-          <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={['Assumption University', 'Khon Kaen University', 'Chiang Mai University']} />
+          <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={SIGNUP_UNIVERSITIES} />
           <OnboardingField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder="Communication Arts" required />
           <OnboardingSelect label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder={t.languageField} options={['Thai', 'English', 'Myanmar']} />
           <OnboardingField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" hint="e.g. Bangkok, Samut Prakan, Chiang Mai" />
@@ -691,6 +707,9 @@ function OnboardingField({
     </label>
   );
 }
+
+// Universities offered at sign-up (creators and brand / campaign managers).
+const SIGNUP_UNIVERSITIES = ['Assumption University', 'Khon Kaen University', 'Chiang Mai University'];
 
 function OnboardingSelect({
   label,

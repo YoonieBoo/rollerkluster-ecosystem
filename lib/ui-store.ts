@@ -55,7 +55,7 @@ interface UiState {
   setActiveRole: (role: ActiveRole) => void;
   hydrateAuth: () => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
-  signUpWithPassword: (input: { fullName: string; email: string; password: string; role: ActiveRole }) => Promise<boolean>;
+  signUpWithPassword: (input: { fullName: string; email: string; password: string; role: ActiveRole; university?: string }) => Promise<boolean>;
   sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateAccountName: (name: string) => Promise<void>;
@@ -156,7 +156,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       authError: '',
     });
   },
-  signUpWithPassword: async ({ fullName, email, password, role }) => {
+  signUpWithPassword: async ({ fullName, email, password, role, university }) => {
     if (!supabase) {
       set({ authError: 'Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.' });
       return false;
@@ -172,6 +172,10 @@ export const useUiStore = create<UiState>((set, get) => ({
           full_name: fullName,
           role: authRole,
           provider: 'email',
+          // Brand / campaign manager accounts pick their university at
+          // sign-up (same as RollerKluster); the auth trigger copies it to
+          // public.users.university.
+          ...(university ? { university } : {}),
         },
       },
     });
