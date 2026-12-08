@@ -42,6 +42,8 @@ interface AppContextType {
   campaigns: Campaign[];
   engagements: Engagement[];
   submissions: Submission[];
+  /** Brand account that also manages RollerKluster campaigns (no brand owner). */
+  isCampaignManager: boolean;
   trainingModules: TrainingModule[];
   monthlyReports: MonthlyCreatorReport[];
   rankHistory: CreatorRankHistory[];
@@ -82,6 +84,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [submissions, setSubmissions] = useState<Submission[]>(useDemoData ? initialSubmissions : []);
   const [trainingModules, setTrainingModules] = useState<TrainingModule[]>(initialTrainingModules);
   const [monthlyReports, setMonthlyReports] = useState<MonthlyCreatorReport[]>([]);
+  const [isCampaignManager, setIsCampaignManager] = useState(false);
   const [rankHistory, setRankHistory] = useState<CreatorRankHistory[]>([]);
 
   useEffect(() => {
@@ -93,10 +96,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCampaigns([]);
       return;
     }
+    // Campaign managers (users.campaign_manager_type set) also look after the
+    // campaigns created in RollerKluster, which have no brand owner.
+    const managerTypePromise: Promise<string | null> = activeRole === 'admin' && supabase && brandOwnerId
+      ? Promise.resolve(supabase.from('users').select('campaign_manager_type').eq('id', brandOwnerId).maybeSingle())
+          .then(({ data }) => (typeof data?.campaign_manager_type === 'string' && data.campaign_manager_type.trim() ? data.campaign_manager_type : null))
+          .catch(() => null)
+      : Promise.resolve(null);
     // allSettled, not all: one failing query (e.g. an RLS error on the
     // creator directory) must not wipe out the others — previously it did,
     // which left creators with no invites at all.
-    Promise.allSettled([fetchCreatorSubmissions(), fetchCampaigns(brandOwnerId), fetchSignedUpCreators(), fetchEngagements()])
+    managerTypePromise.then(managerType => {
+    if (!mounted) return;
+    setIsCampaignManager(managerType !== null);
+    return Promise.allSettled([fetchCreatorSubmissions(), fetchCampaigns(brandOwnerId, { includeUnowned: managerType !== null }), fetchSignedUpCreators(), fetchEngagements()])
       .then(([submissionsResult, campaignsResult, creatorsResult, engagementsResult]) => {
         if (!mounted) return;
         for (const result of [submissionsResult, campaignsResult, creatorsResult, engagementsResult]) {
@@ -120,6 +133,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : engagementsResult.value);
         }
       });
+    });
 
     return () => {
       mounted = false;
@@ -547,6 +561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         campaigns,
         engagements,
         submissions,
+        isCampaignManager,
         trainingModules,
         monthlyReports,
         rankHistory,

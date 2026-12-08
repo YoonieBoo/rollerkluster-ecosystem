@@ -134,8 +134,18 @@ function getRawBriefStatus(raw: string | null): string | null {
   }
 }
 
-export async function fetchCampaigns(brandOwnerId?: string) {
-  const ownerFilter = brandOwnerId ? `&brand_owner_id=eq.${encodeURIComponent(brandOwnerId)}` : '';
+/**
+ * brandOwnerId limits the list to that brand's campaigns. includeUnowned also
+ * adds campaigns with no brand owner (created in RollerKluster) — for
+ * campaign managers, who look after those.
+ */
+export async function fetchCampaigns(brandOwnerId?: string, options: { includeUnowned?: boolean } = {}) {
+  const owner = brandOwnerId ? encodeURIComponent(brandOwnerId) : '';
+  const ownerFilter = !owner
+    ? ''
+    : options.includeUnowned
+      ? `&or=(brand_owner_id.eq.${owner},brand_owner_id.is.null)`
+      : `&brand_owner_id=eq.${owner}`;
   const rows = await supabaseRequest<CampaignRow[]>(`/rest/v1/campaigns?select=*&order=created_at.desc${ownerFilter}`);
 
   if (rows.length === 0) return [];

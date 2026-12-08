@@ -190,7 +190,7 @@ const brandTranslations = {
     matchingProgressSub: 'Accepted creator coverage for this campaign brief.',
     feeLabel: 'Creator fee (THB)',
     feePlaceholder: 'e.g. 3000',
-    feeHelp: 'Applied to invites you send and join requests you accept from this page. Creators see it on their Invites and Revenue tabs.',
+    feeHelp: 'Applied to invites you send and join requests you accept from this page. To add or change the fee on a creator below, type it here and press "Set fee". Creators see it on their Invites and Revenue tabs.',
     joinRequests: 'Join requests',
     joinRequestsSub: 'Creators asking to join this campaign. Accept to add them, or reject.',
     acceptBtn: 'Accept',
@@ -224,6 +224,8 @@ const brandTranslations = {
     errReviewNotSaved: 'The review was not saved:',
     reviewNoteApproved: 'Approved for campaign completion.',
     reviewNoteChanges: 'Please revise based on campaign requirements.',
+    noFeeYet: 'No fee set',
+    setFeeTo: (amount: string) => `Set fee ${amount}`,
     // @@en-end
   },
   th: {
@@ -411,7 +413,7 @@ const brandTranslations = {
     matchingProgressSub: 'จำนวนครีเอเตอร์ที่ตอบรับสำหรับบรีฟนี้',
     feeLabel: 'ค่าตอบแทนครีเอเตอร์ (บาท)',
     feePlaceholder: 'เช่น 3000',
-    feeHelp: 'ใช้กับคำเชิญที่ส่งและคำขอเข้าร่วมที่ตอบรับจากหน้านี้ ครีเอเตอร์จะเห็นในแท็บคำเชิญและรายได้',
+    feeHelp: 'ใช้กับคำเชิญที่ส่งและคำขอเข้าร่วมที่ตอบรับจากหน้านี้ หากต้องการเพิ่มหรือแก้ไขค่าตอบแทนของครีเอเตอร์ด้านล่าง ให้พิมพ์ที่นี่แล้วกด "ตั้งค่าตอบแทน" ครีเอเตอร์จะเห็นในแท็บคำเชิญและรายได้',
     joinRequests: 'คำขอเข้าร่วม',
     joinRequestsSub: 'ครีเอเตอร์ที่ขอเข้าร่วมแคมเปญนี้ ตอบรับเพื่อเพิ่มเข้าแคมเปญ หรือปฏิเสธ',
     acceptBtn: 'ตอบรับ',
@@ -445,6 +447,8 @@ const brandTranslations = {
     errReviewNotSaved: 'ยังไม่ได้บันทึกผลการตรวจ:',
     reviewNoteApproved: 'อนุมัติแล้ว งานแคมเปญนี้เสร็จสมบูรณ์',
     reviewNoteChanges: 'กรุณาแก้ไขตามข้อกำหนดของแคมเปญ',
+    noFeeYet: 'ยังไม่ได้ตั้งค่าตอบแทน',
+    setFeeTo: (amount: string) => `ตั้งค่าตอบแทน ${amount}`,
     // @@th-end
   },
 } as const;

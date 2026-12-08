@@ -261,7 +261,8 @@ const translations = {
     inProgressRevenueSub: 'Accepted and active campaigns',
     totalRevenue: 'Total',
     totalRevenueSub: 'Earned + in progress',
-    noRevenue: 'No paid campaigns yet. Fees appear here once the brand sets one for your campaign.',
+    noRevenue: 'No accepted campaigns yet. Campaigns you take part in appear here with their fee.',
+    feeMissingNote: (n: number) => `${n} of your campaigns ${n === 1 ? 'has' : 'have'} no fee set yet. Ask the brand or campaign manager to add it.`,
     revenueNote: 'Amounts are the fees set by the brand for each campaign. Payment timing is confirmed by the campaign team.',
 
     // Campaign brief (creator view)
@@ -615,7 +616,8 @@ const translations = {
     inProgressRevenueSub: 'แคมเปญที่ตอบรับและกำลังทำ',
     totalRevenue: 'รวม',
     totalRevenueSub: 'ได้รับแล้ว + กำลังดำเนินการ',
-    noRevenue: 'ยังไม่มีแคมเปญที่มีค่าตอบแทน ค่าตอบแทนจะแสดงที่นี่เมื่อแบรนด์กำหนดให้แคมเปญของคุณ',
+    noRevenue: 'ยังไม่มีแคมเปญที่ตอบรับ แคมเปญที่คุณเข้าร่วมจะแสดงที่นี่พร้อมค่าตอบแทน',
+    feeMissingNote: (n: number) => `มี ${n} แคมเปญที่ยังไม่ได้กำหนดค่าตอบแทน กรุณาติดต่อแบรนด์หรือผู้จัดการแคมเปญ`,
     revenueNote: 'จำนวนเงินเป็นค่าตอบแทนที่แบรนด์กำหนดในแต่ละแคมเปญ กำหนดการจ่ายเงินจะยืนยันโดยทีมแคมเปญ',
 
     // Campaign brief (creator view)

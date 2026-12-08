@@ -225,7 +225,9 @@ export default function CampaignDetail() {
                 items={confirmedEngagements}
                 creators={creators}
                 action={bt.markComplete}
-                onAction={(engagementId) => updateEngagementStatus(engagementId, 'completed')}
+                onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'completed'))}
+                fee={fee}
+                onSetFee={(engagement) => void runAction(() => updateEngagementStatus(engagement.id, engagement.status, fee))}
               />
               <AssignmentSection
                 title={bt.acceptedInvites}
@@ -234,7 +236,9 @@ export default function CampaignDetail() {
                 creators={creators}
                 action={bt.startWork}
                 primary
-                onAction={(engagementId) => updateEngagementStatus(engagementId, 'active')}
+                onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'active'))}
+                fee={fee}
+                onSetFee={(engagement) => void runAction(() => updateEngagementStatus(engagement.id, engagement.status, fee))}
               />
               <AssignmentSection
                 title={bt.inDiscussion}
@@ -242,7 +246,9 @@ export default function CampaignDetail() {
                 items={discussionEngagements}
                 creators={creators}
                 action={bt.startWork}
-                onAction={(engagementId) => updateEngagementStatus(engagementId, 'active')}
+                onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'active'))}
+                fee={fee}
+                onSetFee={(engagement) => void runAction(() => updateEngagementStatus(engagement.id, engagement.status, fee))}
               />
               <AssignmentSection
                 title={bt.pendingInvitations}
@@ -251,7 +257,9 @@ export default function CampaignDetail() {
                 creators={creators}
                 action={bt.startDiscussion}
                 primary
-                onAction={(engagementId) => updateEngagementStatus(engagementId, 'in_discussion')}
+                onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'in_discussion'))}
+                fee={fee}
+                onSetFee={(engagement) => void runAction(() => updateEngagementStatus(engagement.id, engagement.status, fee))}
               />
               <AssignmentSection
                 title={bt.declinedInvites}
@@ -259,7 +267,9 @@ export default function CampaignDetail() {
                 items={declinedEngagements}
                 creators={creators}
                 action={bt.reopen}
-                onAction={(engagementId) => updateEngagementStatus(engagementId, 'matched')}
+                onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'matched'))}
+                fee={fee}
+                onSetFee={(engagement) => void runAction(() => updateEngagementStatus(engagement.id, engagement.status, fee))}
               />
 
               {suggestedCreators.length > 0 && (
@@ -796,14 +806,19 @@ function AssignmentSection({
   creators,
   action,
   onAction,
+  fee,
+  onSetFee,
   primary = false,
 }: {
   title: string;
   icon: React.ReactNode;
-  items: { id: string; creatorId: string; matchScore: number; status: string }[];
+  items: Engagement[];
   creators: { id: string; name: string; niche: string }[];
   action: string;
   onAction?: (engagementId: string) => void;
+  /** The fee typed in the fee box at the top of the page, if any. */
+  fee?: number;
+  onSetFee?: (engagement: Engagement) => void;
   primary?: boolean;
 }) {
   const bt = useBrandT();
@@ -828,7 +843,17 @@ function AssignmentSection({
                   <p className="truncate text-xs text-muted-foreground">{creator?.niche}{engagement.matchScore > 0 ? ` · ${bt.fit(engagement.matchScore)}` : ''}</p>
                 </div>
               </Link>
-              <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {engagement.fee !== undefined ? formatBaht(engagement.fee) : bt.noFeeYet}
+                </span>
+                {onSetFee && fee !== undefined && fee !== engagement.fee && (
+                  <Button variant="outline" size="sm" className="h-8 border-border bg-white text-xs" onClick={() => onSetFee(engagement)}>
+                    {bt.setFeeTo(formatBaht(fee))}
+                  </Button>
+                )}
+                <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
+              </div>
               <Button variant={primary ? 'default' : 'outline'} size="sm" className={cn('h-8 text-xs', !primary && 'border-border bg-white')} onClick={() => onAction?.(engagement.id)}>
                 {action}
               </Button>

@@ -16,9 +16,12 @@ export default function RevenuePage() {
   const statusText = useStatusText();
   const { campaigns, creatorEngagements } = useCurrentCreator();
 
+  // Every campaign the creator is working on or finished, including ones the
+  // brand has not set a fee for yet (shown as "Fee not set yet", not counted).
   const paid = creatorEngagements
-    .filter(e => e.fee !== undefined && ['accepted', 'active', 'completed'].includes(e.status))
+    .filter(e => ['accepted', 'active', 'completed'].includes(e.status))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const missingFeeCount = paid.filter(e => e.fee === undefined).length;
   const earned = paid.filter(e => e.status === 'completed').reduce((sum, e) => sum + (e.fee ?? 0), 0);
   const inProgress = paid.filter(e => e.status !== 'completed').reduce((sum, e) => sum + (e.fee ?? 0), 0);
 
@@ -45,6 +48,7 @@ export default function RevenuePage() {
             <div className="border-b border-border px-5 py-4">
               <h2 className="section-heading">{t.byCampaign}</h2>
               <p className="section-subtitle">{t.revenueNote}</p>
+              {missingFeeCount > 0 && <p className="mt-2 text-xs font-medium text-amber-700">{t.feeMissingNote(missingFeeCount)}</p>}
             </div>
             <div className="divide-y divide-border">
               {paid.length === 0 ? (
@@ -62,7 +66,9 @@ export default function RevenuePage() {
                       <p className="mt-1 truncate text-xs text-muted-foreground">{campaign?.brand ?? ''}</p>
                     </div>
                     <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
-                    <p className="text-base font-semibold md:min-w-[120px] md:text-right">{formatBaht(engagement.fee ?? 0)}</p>
+                    {engagement.fee !== undefined
+                      ? <p className="text-base font-semibold md:min-w-[120px] md:text-right">{formatBaht(engagement.fee)}</p>
+                      : <p className="text-sm font-medium text-muted-foreground md:min-w-[120px] md:text-right">{t.feeNotSet}</p>}
                   </Link>
                 );
               })}
