@@ -60,7 +60,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const isAuthEntryRoute = pathname === '/' || pathname === '/login' || pathname === '/signup';
   // Public pages anyone can open without an account (Meta / TikTok app
   // review links to the privacy policy).
-  const isPublicPage = pathname === '/privacy';
+  const isPublicPage = pathname === '/privacy' || pathname === '/terms';
 
   useEffect(() => {
     void hydrateAuth();

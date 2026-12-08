@@ -52,12 +52,13 @@ export default function PrivacyPage() {
           be read by our servers. Numbers are refreshed once a day while your account is connected.
         </Section>
 
-        <Section title="Removing your data">
+        <Section id="removing-your-data" title="Removing your data">
           <ul className="list-disc space-y-1 pl-5">
             <li>
               Disconnect Instagram or TikTok at any time from <strong>My profile → Connected accounts</strong>. This deletes
               the stored access token immediately and stops all further updates. You can also remove RollerKluster from your
-              Instagram or TikTok app settings.
+              Instagram or TikTok app settings, which does the same. If you ask Instagram to delete the data it shared with
+              us, we also remove the Instagram numbers from your submissions.
             </li>
             <li>
               To delete your whole account and everything we hold about you, email{' '}
@@ -124,9 +125,9 @@ export default function PrivacyPage() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8">
+    <section id={id} className="mt-8 scroll-mt-6">
       <h2 className="text-lg font-semibold">{title}</h2>
       <div className="mt-2 text-muted-foreground">{children}</div>
     </section>
