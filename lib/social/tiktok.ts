@@ -81,10 +81,27 @@ export async function tiktokRefreshToken(refreshToken: string) {
 }
 
 export async function tiktokProfile(accessToken: string) {
-  const json = await readJson(await fetch(
-    'https://open.tiktokapis.com/v2/user/info/?fields=open_id,username,display_name,follower_count,video_count',
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  ));
+  // A creator can untick optional permissions on TikTok's consent screen, and
+  // asking for a field whose permission was not granted fails the whole call
+  // — so fall back to fewer fields instead of failing the connection.
+  const fieldSets = [
+    'open_id,username,display_name,follower_count',
+    'open_id,display_name,follower_count',
+    'open_id,display_name',
+  ];
+  let json: Record<string, unknown> | null = null;
+  let lastError: unknown = null;
+  for (const fields of fieldSets) {
+    try {
+      json = await readJson(await fetch(`https://open.tiktokapis.com/v2/user/info/?fields=${fields}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }));
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (!json) throw lastError instanceof Error ? lastError : new Error('TikTok: could not read the profile.');
   const user = ((json.data as { user?: Record<string, unknown> } | undefined)?.user ?? {});
   return {
     id: String(user.open_id ?? ''),
@@ -129,10 +146,20 @@ export async function tiktokVideoId(url: string | null | undefined): Promise<str
   const found = direct(url);
   if (found) return found;
   if (!/^https?:\/\/(vm|vt|www)\.tiktok\.com\//i.test(url)) return null;
-  try {
-    const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
-    return direct(response.url);
-  } catch {
-    return null;
+  // Short share links redirect to the full video URL. Some TikTok edges refuse
+  // HEAD, so fall back to GET.
+  for (const method of ['HEAD', 'GET'] as const) {
+    try {
+      const response = await fetch(url, {
+        method,
+        redirect: 'follow',
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RollerKluster/1.0)' },
+      });
+      const id = direct(response.url);
+      if (id) return id;
+    } catch {
+      // try the next method
+    }
   }
+  return null;
 }
