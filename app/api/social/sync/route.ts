@@ -7,7 +7,7 @@ import { CONNECTION_COLUMNS, syncConnection, type ConnectionRow } from '@/lib/so
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

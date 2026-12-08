@@ -13,24 +13,28 @@
 //   {SITE_URL}/api/social/tiktok/callback
 
 export type SocialPlatform = 'instagram' | 'tiktok';
+
+// Values pasted into Vercel can pick up a stray line break or space (a
+// leading newline made TikTok reject the client key), so trim every setting.
+const env = (key: string) => (process.env[key] ?? '').trim();
 export const SOCIAL_PLATFORMS: SocialPlatform[] = ['instagram', 'tiktok'];
 
-export const siteUrl = (process.env.SITE_URL ?? 'https://rollerkluster-ecosystem.vercel.app').replace(/\/$/, '');
+export const siteUrl = (env('SITE_URL') || 'https://rollerkluster-ecosystem.vercel.app').replace(/\/$/, '');
 export const redirectUri = (platform: SocialPlatform) => `${siteUrl}/api/social/${platform}/callback`;
 
 export const metaConfig = {
-  appId: process.env.META_APP_ID ?? '',
-  appSecret: process.env.META_APP_SECRET ?? '',
-  configId: process.env.META_LOGIN_CONFIG_ID ?? '',
-  graphVersion: process.env.META_GRAPH_VERSION ?? 'v23.0',
+  appId: env('META_APP_ID'),
+  appSecret: env('META_APP_SECRET'),
+  configId: env('META_LOGIN_CONFIG_ID'),
+  graphVersion: env('META_GRAPH_VERSION') || 'v23.0',
 };
 
 export const tiktokConfig = {
-  clientKey: process.env.TIKTOK_CLIENT_KEY ?? '',
-  clientSecret: process.env.TIKTOK_CLIENT_SECRET ?? '',
+  clientKey: env('TIKTOK_CLIENT_KEY'),
+  clientSecret: env('TIKTOK_CLIENT_SECRET'),
 };
 
-export const socialSecret = process.env.SOCIAL_TOKEN_SECRET ?? '';
+export const socialSecret = env('SOCIAL_TOKEN_SECRET');
 
 export function isPlatformConfigured(platform: SocialPlatform) {
   if (!socialSecret) return false;
