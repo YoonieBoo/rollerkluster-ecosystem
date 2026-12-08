@@ -358,6 +358,15 @@ export async function insertCreatorSubmission(submission: Submission) {
  * Save a brand / campaign manager review through the server, which also
  * completes the creator's engagement and saves their rank on approval.
  */
+/** Numbers typed in by hand (creator: self-reported; reviewer: entered by reviewer). */
+export async function saveSubmissionMetrics(
+  submissionId: string,
+  metrics: { views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null },
+) {
+  const result = await postApi<{ submission: CreatorSubmissionRow }>('/api/submissions/metrics', { submissionId, ...metrics });
+  return mapSubmissionFromRow(result.submission);
+}
+
 export async function reviewCreatorSubmission(
   submissionId: string,
   updates: Partial<Submission> & { reviewedBy?: string },

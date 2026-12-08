@@ -401,7 +401,7 @@ function CreatorPortal() {
                         <span>{(submission.likes ?? 0).toLocaleString()} {t.likes}</span>
                         <span>{submission.engagementRate ?? 0}% ER</span>
                         {submission.metricsSource && submission.metricsSyncedAt && (
-                          <span className="sm:col-span-3">{t.metricsFrom(submission.metricsSource === 'tiktok' ? 'TikTok' : 'Instagram', new Date(submission.metricsSyncedAt).toLocaleDateString())}</span>
+                          <span className="sm:col-span-3">{t.metricsFrom(t.metricsSourceName(submission.metricsSource), new Date(submission.metricsSyncedAt).toLocaleDateString())}</span>
                         )}
                       </div>
                     </div>

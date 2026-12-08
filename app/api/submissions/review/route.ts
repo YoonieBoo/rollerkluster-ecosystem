@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { canManageCampaign, getRequestUser } from '@/lib/server-auth';
 import { notifyCreator } from '@/lib/notify-creator';
+import { AUTO_SOURCES, engagementRate } from '@/lib/submission-metrics';
 
 // A brand / campaign manager reviews a content submission. Done on the server
 // so that, in one place:
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
 
   const { data: submission, error: loadError } = await adminClient
     .from('submissions')
-    .select('id, campaign_id, creator_ref, status')
+    .select('id, campaign_id, creator_ref, status, metrics_source, views, impressions, likes, comments, shares, saves, engagement_rate, cpi_score')
     .eq('id', submissionId)
     .maybeSingle();
   if (loadError) return NextResponse.json({ error: loadError.message }, { status: 500 });
@@ -60,6 +61,27 @@ export async function POST(request: Request) {
   const update: Record<string, unknown> = { reviewed_by: user.id };
   for (const field of reviewFields) {
     if (body.patch && field in body.patch) update[field] = body.patch[field];
+  }
+
+  // Numbers typed in by the reviewer. Ignored for posts synced from a
+  // connected account (the next sync would overwrite them anyway); otherwise
+  // labelled "Entered by reviewer" when they actually change something.
+  const metricKeys = ['views', 'impressions', 'likes', 'comments', 'shares', 'saves', 'engagement_rate', 'cpi_score'];
+  if (AUTO_SOURCES.includes(String(submission.metrics_source))) {
+    for (const key of metricKeys) delete update[key];
+  } else {
+    const changed = metricKeys.some(key => key in update && update[key] !== null && update[key] !== undefined
+      && Number(update[key]) !== Number((submission as Record<string, unknown>)[key] ?? NaN));
+    if (changed) {
+      if (!('engagement_rate' in update) || update.engagement_rate === null || update.engagement_rate === undefined) {
+        update.engagement_rate = engagementRate({
+          views: update.views as number | null, likes: update.likes as number | null,
+          comments: update.comments as number | null, shares: update.shares as number | null, saves: update.saves as number | null,
+        });
+      }
+      update.metrics_source = 'reviewer';
+      update.metrics_synced_at = new Date().toISOString();
+    }
   }
   const { data: saved, error: saveError } = await adminClient
     .from('submissions')

@@ -50,7 +50,7 @@ export function SocialConnectionsCard() {
       connected: { tone: 'success', text: t.socialOutcomeConnected },
       cancelled: { tone: 'error', text: t.socialOutcomeCancelled },
       expired: { tone: 'error', text: t.socialOutcomeExpired },
-      not_professional: { tone: 'error', text: t.socialOutcomeNotProfessional },
+      no_instagram_page: { tone: 'error', text: t.socialOutcomeNoInstagramPage },
       unavailable: { tone: 'error', text: t.socialOutcomeUnavailable },
       error: { tone: 'error', text: t.socialOutcomeError },
     };
@@ -114,6 +114,7 @@ export function SocialConnectionsCard() {
         </p>
       )}
 
+      <p className="px-5 pt-3 text-xs text-muted-foreground">{t.socialManualHint}</p>
       <div className="divide-y divide-border">
         {(['instagram', 'tiktok'] as Platform[]).map(platform => {
           const item = status[platform];
@@ -138,7 +139,17 @@ export function SocialConnectionsCard() {
                       ].filter(Boolean).join(' · ')}
                     </p>
                   ) : (
-                    platform === 'instagram' && <p className="mt-1 text-xs text-muted-foreground">{t.socialInstagramNote}</p>
+                    platform === 'instagram' && (
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        <p>{t.socialInstagramNote}</p>
+                        <details className="mt-1">
+                          <summary className="cursor-pointer font-semibold text-primary">{t.socialInstagramHowTo}</summary>
+                          <ol className="mt-1 list-decimal space-y-1 pl-4">
+                            {t.socialInstagramSteps.map(step => <li key={step}>{step}</li>)}
+                          </ol>
+                        </details>
+                      </div>
+                    )
                   )}
                   {item.connected && item.lastError && (
                     <p className="mt-1 text-xs font-medium text-red-700">{t.socialError} {item.lastError}</p>

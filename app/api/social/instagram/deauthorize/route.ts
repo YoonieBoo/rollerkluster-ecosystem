@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       .from('social_connections')
       .delete()
       .eq('platform', 'instagram')
-      .eq('external_user_id', String(data.user_id));
+      .eq('meta_user_id', String(data.user_id));
   }
   return NextResponse.json({ ok: true });
 }

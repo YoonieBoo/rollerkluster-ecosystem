@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isPlatformConfigured, isSocialPlatform, siteUrl } from '@/lib/social/config';
 import { encryptToken, verifyState } from '@/lib/social/crypto';
-import { instagramExchangeCode, instagramProfile } from '@/lib/social/instagram';
+import { InstagramError, instagramConnect } from '@/lib/social/instagram';
 import { tiktokExchangeCode, tiktokProfile } from '@/lib/social/tiktok';
 import { CONNECTION_COLUMNS, syncConnection, type ConnectionRow } from '@/lib/social/sync';
 
@@ -33,17 +33,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ plat
     const code = url.searchParams.get('code') as string;
     let row: Record<string, unknown>;
     if (platform === 'instagram') {
-      const token = await instagramExchangeCode(code);
-      const profile = await instagramProfile(token.accessToken);
+      const connection = await instagramConnect(code);
       row = {
-        external_user_id: profile.id || token.userId,
-        username: profile.username,
-        follower_count: profile.followers,
-        access_token_enc: encryptToken(token.accessToken),
+        external_user_id: connection.instagramId,
+        meta_user_id: connection.metaUserId,
+        username: connection.username,
+        follower_count: connection.followers,
+        access_token_enc: encryptToken(connection.pageAccessToken),
         refresh_token_enc: null,
-        token_expires_at: token.expiresAt.toISOString(),
+        token_expires_at: null,
         refresh_expires_at: null,
-        scopes: token.scopes,
+        scopes: connection.scopes,
       };
     } else {
       const token = await tiktokExchangeCode(code);
@@ -71,8 +71,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ plat
     return back(creatorId, 'connected');
   } catch (error) {
     console.error('SOCIAL CONNECT FAILED', platform, error);
-    const message = error instanceof Error ? error.message : '';
-    // Instagram personal accounts are refused by the API.
-    return back(creatorId, /business|creator|professional/i.test(message) ? 'not_professional' : 'error');
+    // No Instagram Creator/Business account linked to a Facebook Page was shared.
+    if (error instanceof InstagramError && error.kind === 'no_instagram_page') return back(creatorId, 'no_instagram_page');
+    return back(creatorId, 'error');
   }
 }

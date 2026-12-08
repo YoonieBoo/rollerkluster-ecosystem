@@ -32,6 +32,7 @@ import {
   insertCampaign,
   insertCreatorSubmission,
   reviewCreatorSubmission,
+  saveSubmissionMetrics as saveSubmissionMetricsRequest,
 } from './supabase-data';
 import { getCreatorMonthlyPerformance } from './creator-performance-source';
 import { supabase } from './supabase-client';
@@ -45,6 +46,11 @@ interface AppContextType {
   submissions: Submission[];
   /** Brand account that also manages RollerKluster campaigns (no brand owner). */
   isCampaignManager: boolean;
+  /** Enter a post's numbers by hand (when it isn't synced from Instagram / TikTok). */
+  saveSubmissionMetrics: (
+    submissionId: string,
+    metrics: { views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null },
+  ) => Promise<void>;
   trainingModules: TrainingModule[];
   monthlyReports: MonthlyCreatorReport[];
   rankHistory: CreatorRankHistory[];
@@ -505,6 +511,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const saveSubmissionMetrics: AppContextType['saveSubmissionMetrics'] = async (submissionId, metrics) => {
+    const saved = await saveSubmissionMetricsRequest(submissionId, metrics);
+    setSubmissions(current => current.map(item => item.id === submissionId ? saved : item));
+  };
+
   const getPendingApprovalsCount = () => {
     return creators.filter(c => c.approvalStatus === 'pending').length;
   };
@@ -567,6 +578,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         engagements,
         submissions,
         isCampaignManager,
+        saveSubmissionMetrics,
         trainingModules,
         monthlyReports,
         rankHistory,

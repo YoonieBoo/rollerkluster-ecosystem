@@ -881,6 +881,7 @@ function SubmissionReview({
   creators: { id: string; name: string }[];
   reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string) => Promise<void>;
 }) {
+  const t = useT();
   const bt = useBrandT();
   const statusText = useStatusText();
   const [reviewingId, setReviewingId] = useState<string | null>(null);
@@ -919,6 +920,16 @@ function SubmissionReview({
                 <p className="mt-1 text-xs text-muted-foreground">{creator?.name} · {new Date(submission.submittedAt).toLocaleDateString()}</p>
                 <a href={submission.link} className="mt-2 block text-sm font-semibold text-primary" target="_blank" rel="noreferrer">{submission.link}</a>
                 {submission.notes && <p className="mt-2 text-sm text-muted-foreground">{submission.notes}</p>}
+                {(typeof submission.views === 'number' || typeof submission.likes === 'number') && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {(submission.views ?? 0).toLocaleString()} {t.views} · {(submission.likes ?? 0).toLocaleString()} {t.likes} · {submission.engagementRate ?? 0}% ER
+                    {submission.metricsSource && submission.metricsSyncedAt && (
+                      <span className={cn('ml-2 font-semibold', submission.metricsSource === 'self_reported' ? 'text-amber-700' : 'text-foreground')}>
+                        {t.metricsFrom(t.metricsSourceName(submission.metricsSource), new Date(submission.metricsSyncedAt).toLocaleDateString())}
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" className="h-8 bg-primary text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'approved', bt.reviewNoteApproved)}>{bt.approve}</Button>

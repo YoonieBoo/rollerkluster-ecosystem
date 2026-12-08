@@ -2,10 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SocialPlatform } from './config';
 import { decryptToken, encryptToken } from './crypto';
 import {
+  InstagramError,
   instagramMedia,
   instagramPostMetrics,
   instagramProfile,
-  instagramRefreshToken,
   instagramShortcode,
 } from './instagram';
 import { tiktokProfile, tiktokRefreshToken, tiktokVideoId, tiktokVideoMetrics } from './tiktok';
@@ -33,7 +33,6 @@ export type SyncResult = { platform: SocialPlatform; followers: number | null; p
 
 type SubmissionRow = { id: string; content_url: string | null; submission_link: string | null };
 
-const DAY = 24 * 60 * 60 * 1000;
 const platformLabel: Record<SocialPlatform, string> = { instagram: 'Instagram', tiktok: 'TikTok' };
 const urlMatchesPlatform: Record<SocialPlatform, RegExp> = { instagram: /instagram\.com/i, tiktok: /tiktok\.com/i };
 
@@ -41,19 +40,8 @@ async function freshAccessToken(admin: SupabaseClient, row: ConnectionRow): Prom
   const accessToken = decryptToken(row.access_token_enc);
   const expiresAt = row.token_expires_at ? new Date(row.token_expires_at).getTime() : 0;
 
-  if (row.platform === 'instagram') {
-    // Refresh in the last 10 days of the 60-day life (needs to be ≥ 24h old).
-    const connectedLongEnough = Date.now() - new Date(row.connected_at).getTime() > DAY;
-    if (expiresAt && expiresAt - Date.now() < 10 * DAY && connectedLongEnough) {
-      const refreshed = await instagramRefreshToken(accessToken);
-      await admin.from('social_connections').update({
-        access_token_enc: encryptToken(refreshed.accessToken),
-        token_expires_at: refreshed.expiresAt.toISOString(),
-      }).eq('id', row.id);
-      return refreshed.accessToken;
-    }
-    return accessToken;
-  }
+  // Instagram: a Facebook Page token that does not expire — nothing to refresh.
+  if (row.platform === 'instagram') return accessToken;
 
   // TikTok access tokens last 24h.
   if (!expiresAt || expiresAt - Date.now() < 10 * 60 * 1000) {
@@ -127,7 +115,9 @@ export async function syncConnection(admin: SupabaseClient, row: ConnectionRow):
   try {
     const accessToken = await freshAccessToken(admin, row);
 
-    const profile = row.platform === 'instagram' ? await instagramProfile(accessToken) : await tiktokProfile(accessToken);
+    const profile = row.platform === 'instagram'
+      ? await instagramProfile(accessToken, row.external_user_id)
+      : await tiktokProfile(accessToken);
     result.followers = profile.followers;
     if (profile.followers !== null) await updateProfileFollowers(admin, row.creator_id, row.platform, profile.followers);
 
@@ -140,7 +130,7 @@ export async function syncConnection(admin: SupabaseClient, row: ConnectionRow):
       .filter(item => urlMatchesPlatform[row.platform].test(item.url));
 
     if (submissions.length > 0 && row.platform === 'instagram') {
-      const media = await instagramMedia(accessToken);
+      const media = await instagramMedia(accessToken, row.external_user_id);
       const byShortcode = new Map(media.filter(item => item.shortcode).map(item => [item.shortcode as string, item.id]));
       for (const submission of submissions) {
         const shortcode = instagramShortcode(submission.url);
@@ -152,6 +142,7 @@ export async function syncConnection(admin: SupabaseClient, row: ConnectionRow):
           const { error } = await admin.from('submissions').update(metricsUpdate('instagram', mediaId, metrics)).eq('id', submission.id);
           if (!error) result.postsUpdated += 1;
         } catch (error) {
+          if (error instanceof InstagramError && error.kind === 'token_invalid') throw error;
           console.error('INSTAGRAM POST METRICS FAILED', submission.id, error);
         }
       }
@@ -179,7 +170,9 @@ export async function syncConnection(admin: SupabaseClient, row: ConnectionRow):
       last_error: null,
     }).eq('id', row.id);
   } catch (error) {
-    result.error = error instanceof Error ? error.message : String(error);
+    result.error = error instanceof InstagramError && error.kind === 'token_invalid'
+      ? 'Access was removed or has expired. Please disconnect and connect Instagram again.'
+      : error instanceof Error ? error.message : String(error);
     await admin.from('social_connections').update({ last_error: result.error.slice(0, 500) }).eq('id', row.id);
   }
   return result;

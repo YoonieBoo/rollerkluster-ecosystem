@@ -1,10 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ExternalLink } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useApp } from '@/lib/app-context';
 import { useCurrentCreator } from '@/lib/use-current-creator';
 import { useLanguage, useT } from '@/lib/language-context';
 import type { Submission } from '@/lib/mock-data';
@@ -107,37 +110,13 @@ export default function ApprovedContentPage() {
                   <h2 className="section-heading">{t.navApprovedContent}</h2>
                 </div>
                 <div className="divide-y divide-border">
-                  {approved.map(submission => {
-                    const campaign = campaigns.find(c => c.id === submission.campaignId);
-                    const url = submission.contentUrl ?? submission.link;
-                    return (
-                      <div key={submission.id} className="grid gap-3 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-semibold">{submission.title}</p>
-                            {submission.platform && <Badge variant="secondary" className="rounded-full">{submission.platform}</Badge>}
-                          </div>
-                          <p className="mt-1 truncate text-xs text-muted-foreground">
-                            {campaign?.title ?? '—'} · {dateOf(submission).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                          <span>{(submission.views ?? 0).toLocaleString()} {t.views}</span>
-                          <span>{(submission.likes ?? 0).toLocaleString()} {t.likes}</span>
-                          <span>{submission.engagementRate ?? 0}% ER</span>
-                          {submission.metricsSource && submission.metricsSyncedAt && (
-                            <span>{t.metricsFrom(submission.metricsSource === 'tiktok' ? 'TikTok' : 'Instagram', new Date(submission.metricsSyncedAt).toLocaleDateString())}</span>
-                          )}
-                          {url && (
-                            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary">
-                              <ExternalLink className="size-3.5" />
-                              {t.openLink}
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {approved.map(submission => (
+                    <ApprovedRow
+                      key={submission.id}
+                      submission={submission}
+                      campaignTitle={campaigns.find(c => c.id === submission.campaignId)?.title ?? '—'}
+                    />
+                  ))}
                 </div>
               </section>
             </>
@@ -215,5 +194,108 @@ function BreakdownPanel({
         })}
       </div>
     </section>
+  );
+}
+
+const AUTO_SOURCES = ['instagram', 'tiktok'];
+type MetricKey = 'views' | 'likes' | 'comments' | 'shares' | 'saves';
+const METRIC_KEYS: MetricKey[] = ['views', 'likes', 'comments', 'shares', 'saves'];
+
+/** One approved post. Numbers are synced from a connected account, or typed in here. */
+function ApprovedRow({ submission, campaignTitle }: { submission: Submission; campaignTitle: string }) {
+  const t = useT();
+  const { saveSubmissionMetrics } = useApp();
+  const url = submission.contentUrl ?? submission.link;
+  const isAuto = AUTO_SOURCES.includes(submission.metricsSource ?? '');
+  const hasNumbers = METRIC_KEYS.some(key => typeof submission[key] === 'number');
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState<Record<MetricKey, string>>(() => Object.fromEntries(
+    METRIC_KEYS.map(key => [key, typeof submission[key] === 'number' ? String(submission[key]) : '']),
+  ) as Record<MetricKey, string>);
+  const labels: Record<MetricKey, string> = {
+    views: t.views, likes: t.likes, comments: t.metricComments, shares: t.metricShares, saves: t.metricSaves,
+  };
+
+  const save = async () => {
+    setError('');
+    const values = {} as Record<MetricKey, number | null>;
+    for (const key of METRIC_KEYS) {
+      const raw = form[key].replace(/[,\s]/g, '');
+      if (raw === '') { values[key] = null; continue; }
+      const number = Number(raw);
+      if (!Number.isFinite(number) || number < 0) { setError(`${labels[key]}: 0, 1, 2…`); return; }
+      values[key] = Math.round(number);
+    }
+    setSaving(true);
+    try {
+      await saveSubmissionMetrics(submission.id, values);
+      setEditing(false);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Could not save.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="px-5 py-4">
+      <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-semibold">{submission.title}</p>
+            {submission.platform && <Badge variant="secondary" className="rounded-full">{submission.platform}</Badge>}
+          </div>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {campaignTitle} · {dateOf(submission).toLocaleDateString()}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <span>{(submission.views ?? 0).toLocaleString()} {t.views}</span>
+          <span>{(submission.likes ?? 0).toLocaleString()} {t.likes}</span>
+          <span>{submission.engagementRate ?? 0}% ER</span>
+          {submission.metricsSource && submission.metricsSyncedAt && (
+            <span>{t.metricsFrom(t.metricsSourceName(submission.metricsSource), new Date(submission.metricsSyncedAt).toLocaleDateString())}</span>
+          )}
+          {url && (
+            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary">
+              <ExternalLink className="size-3.5" />
+              {t.openLink}
+            </a>
+          )}
+          {!isAuto && !editing && (
+            <Button variant="outline" size="sm" className="h-7 border-border bg-white text-xs" onClick={() => setEditing(true)}>
+              {hasNumbers ? t.editNumbers : t.addNumbers}
+            </Button>
+          )}
+        </div>
+      </div>
+      {editing && (
+        <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
+          <p className="mb-2 text-xs text-muted-foreground">{t.numbersHint}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {METRIC_KEYS.map(key => (
+              <label key={key} className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                {labels[key]}
+                <Input
+                  value={form[key]}
+                  inputMode="numeric"
+                  className="h-9 bg-white"
+                  onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))}
+                />
+              </label>
+            ))}
+          </div>
+          {error && <p className="mt-2 text-xs font-medium text-red-700">{error}</p>}
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" className="bg-primary text-white" disabled={saving} onClick={() => void save()}>{t.saveNumbers}</Button>
+            <Button size="sm" variant="outline" className="border-border bg-white" disabled={saving} onClick={() => { setEditing(false); setError(''); }}>
+              {t.cancelNumbers}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
