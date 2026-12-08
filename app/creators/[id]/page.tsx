@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SocialConnectionsCard } from '@/components/social-connections-card';
 import { Sidebar } from '@/components/sidebar';
 import { useApp } from '@/lib/app-context';
@@ -285,11 +285,7 @@ export default function CreatorProfile() {
               </section>
 
               {isOwnProfile && sessionUser && <ConnectLineSection userId={sessionUser.id} />}
-              {isOwnProfile && sessionUser && (
-                <Suspense fallback={null}>
-                  <SocialConnectionsCard />
-                </Suspense>
-              )}
+              {isOwnProfile && sessionUser && <SocialConnectionsCard />}
 
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">

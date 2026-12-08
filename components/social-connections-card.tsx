@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { Instagram, Music2, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,8 +23,8 @@ const LABEL: Record<Platform, string> = { instagram: 'Instagram', tiktok: 'TikTo
 /** Creator's own profile: connect Instagram / TikTok for automatic numbers. */
 export function SocialConnectionsCard() {
   const t = useT();
-  const searchParams = useSearchParams();
   const [status, setStatus] = useState<Record<Platform, PlatformStatus> | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
@@ -34,7 +33,10 @@ export function SocialConnectionsCard() {
       const result = await getApi<{ platforms: Record<Platform, PlatformStatus> }>('/api/social/status');
       setStatus(result.platforms);
     } catch (error) {
+      // Keep whatever was shown before rather than making the card vanish.
       console.error('SOCIAL STATUS LOAD FAILED', error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -42,9 +44,11 @@ export function SocialConnectionsCard() {
     void load();
   }, [load]);
 
-  // Outcome of coming back from Instagram / TikTok.
+  // Outcome of coming back from Instagram / TikTok (?social=… in the URL).
+  // Read once from the address bar — useSearchParams needed a Suspense
+  // boundary, which made the card flash while the page re-rendered.
   useEffect(() => {
-    const outcome = searchParams.get('social');
+    const outcome = new URLSearchParams(window.location.search).get('social');
     if (!outcome) return;
     const texts: Record<string, { tone: 'error' | 'success'; text: string }> = {
       connected: { tone: 'success', text: t.socialOutcomeConnected },
@@ -55,9 +59,29 @@ export function SocialConnectionsCard() {
       error: { tone: 'error', text: t.socialOutcomeError },
     };
     setMessage(texts[outcome] ?? texts.error);
-  }, [searchParams, t]);
+    // Clear it from the address bar so a reload doesn't show it again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('social');
+    window.history.replaceState(window.history.state, '', url.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Hidden entirely until at least one platform's app keys are set up.
+  // While loading, hold the card's place (no pop-in / layout jump).
+  if (!loaded) {
+    return (
+      <section id="social" className="panel scroll-mt-6 overflow-hidden" aria-busy="true">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="section-heading">{t.socialTitle}</h2>
+          <p className="section-subtitle max-w-xl">{t.socialSub}</p>
+        </div>
+        <div className="space-y-3 px-5 py-4">
+          <div className="h-10 animate-pulse rounded-lg bg-muted" />
+          <div className="h-10 animate-pulse rounded-lg bg-muted" />
+        </div>
+      </section>
+    );
+  }
+  // Hidden only when no platform is set up at all.
   if (!status || !Object.values(status).some(item => item.configured || item.connected)) return null;
 
   const run = async (key: string, action: () => Promise<void>) => {
