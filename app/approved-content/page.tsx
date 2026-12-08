@@ -125,6 +125,9 @@ export default function ApprovedContentPage() {
                           <span>{(submission.views ?? 0).toLocaleString()} {t.views}</span>
                           <span>{(submission.likes ?? 0).toLocaleString()} {t.likes}</span>
                           <span>{submission.engagementRate ?? 0}% ER</span>
+                          {submission.metricsSource && submission.metricsSyncedAt && (
+                            <span>{t.metricsFrom(submission.metricsSource === 'tiktok' ? 'TikTok' : 'Instagram', new Date(submission.metricsSyncedAt).toLocaleDateString())}</span>
+                          )}
                           {url && (
                             <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary">
                               <ExternalLink className="size-3.5" />

@@ -37,6 +37,8 @@ type CreatorSubmissionRow = {
   staff_feedback: string | null;
   approved_at: string | null;
   rejected_reason: string | null;
+  metrics_source?: string | null;
+  metrics_synced_at?: string | null;
   reviewed_at: string | null;
   reviewed_by: string | null;
 };
@@ -409,6 +411,8 @@ function mapSubmissionFromRow(row: CreatorSubmissionRow): Submission {
     staffFeedback: row.staff_feedback ?? undefined,
     approvedAt: dateOnly(row.approved_at),
     rejectedReason: row.rejected_reason ?? undefined,
+    metricsSource: row.metrics_source ?? undefined,
+    metricsSyncedAt: row.metrics_synced_at ?? undefined,
   };
 }
 

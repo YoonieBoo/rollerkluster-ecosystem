@@ -58,13 +58,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isAuthEntryRoute = pathname === '/' || pathname === '/login' || pathname === '/signup';
+  // Public pages anyone can open without an account (Meta / TikTok app
+  // review links to the privacy policy).
+  const isPublicPage = pathname === '/privacy';
 
   useEffect(() => {
     void hydrateAuth();
   }, [hydrateAuth]);
 
   useEffect(() => {
-    if (!authHydrated) return;
+    if (!authHydrated || isPublicPage) return;
     if (!isAuthenticated && !isAuthEntryRoute) {
       router.replace('/login');
       return;
@@ -76,7 +79,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     ) {
       router.replace(activeRole === 'creator' ? '/dashboard' : '/creators');
     }
-  }, [activeRole, authHydrated, creatorProfile?.onboardingCompleted, isAuthenticated, isAuthEntryRoute, pathname, router]);
+  }, [activeRole, authHydrated, creatorProfile?.onboardingCompleted, isAuthenticated, isAuthEntryRoute, isPublicPage, pathname, router]);
+
+  if (isPublicPage) return children;
 
   if (!authHydrated) {
     return <LoadingScreen />;

@@ -104,6 +104,9 @@ export interface Submission {
   saves?: number;
   engagementRate?: number;
   cpiScore?: number;
+  /** 'instagram' / 'tiktok' when the numbers were fetched from the platform. */
+  metricsSource?: string;
+  metricsSyncedAt?: string;
   staffFeedback?: string;
   approvedAt?: string;
   rejectedReason?: string;

@@ -35,6 +35,7 @@ import {
 } from './supabase-data';
 import { getCreatorMonthlyPerformance } from './creator-performance-source';
 import { supabase } from './supabase-client';
+import { postApi } from './api-client';
 import { useUiStore } from './ui-store';
 
 interface AppContextType {
@@ -418,6 +419,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const persistedSubmission = await insertCreatorSubmission(nextSubmission);
         setSubmissions(current => current.map(item => item.id === nextSubmission.id ? persistedSubmission : item));
+        // If the creator has connected Instagram / TikTok, fetch this post's
+        // numbers now rather than waiting for the daily update.
+        void postApi('/api/social/refresh', {}).catch(() => undefined);
         return persistedSubmission;
       } catch (error) {
         setSubmissions(current => current.filter(item => item.id !== nextSubmission.id));
