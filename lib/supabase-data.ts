@@ -296,10 +296,12 @@ export async function fetchSignedUpCreators() {
   if (!supabase) return [];
 
   const [{ data: profileRows, error: profileError }, { data: userRows, error: usersError }, engagementRows, submissionRows] = await Promise.all([
+    // creator_directory = onboarded profiles without contact details (email,
+    // phone, LINE). Readable by every signed-in user; creator_profiles itself
+    // is only readable by the creator and by brands.
     supabase
-      .from('creator_profiles')
+      .from('creator_directory')
       .select('*')
-      .eq('onboarding_completed', true)
       .order('created_at', { ascending: false }),
     supabase
       .from('users')
