@@ -72,7 +72,6 @@ export function SocialConnectionsCard() {
       <section id="social" className="panel scroll-mt-6 overflow-hidden" aria-busy="true">
         <div className="border-b border-border px-5 py-4">
           <h2 className="section-heading">{t.socialTitle}</h2>
-          <p className="section-subtitle max-w-xl">{t.socialSub}</p>
         </div>
         <div className="space-y-3 px-5 py-4">
           <div className="h-10 animate-pulse rounded-lg bg-muted" />
@@ -119,7 +118,6 @@ export function SocialConnectionsCard() {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="section-heading">{t.socialTitle}</h2>
-          <p className="section-subtitle max-w-xl">{t.socialSub}</p>
         </div>
         {anyConnected && (
           <Button variant="outline" size="sm" className="border-border bg-white" disabled={busy !== null} onClick={() => void refresh()}>
@@ -137,8 +135,6 @@ export function SocialConnectionsCard() {
           {message.text}
         </p>
       )}
-
-      <p className="px-5 pt-3 text-xs text-muted-foreground">{t.socialManualHint}</p>
       <div className="divide-y divide-border">
         {(['instagram', 'tiktok'] as Platform[]).map(platform => {
           const item = status[platform];
@@ -165,8 +161,7 @@ export function SocialConnectionsCard() {
                   ) : (
                     platform === 'instagram' && (
                       <div className="mt-1 text-xs text-muted-foreground">
-                        <p>{t.socialInstagramNote}</p>
-                        <details className="mt-1">
+                        <details>
                           <summary className="cursor-pointer font-semibold text-primary">{t.socialInstagramHowTo}</summary>
                           <ol className="mt-1 list-decimal space-y-1 pl-4">
                             {t.socialInstagramSteps.map(step => <li key={step}>{step}</li>)}

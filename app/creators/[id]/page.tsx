@@ -290,7 +290,6 @@ export default function CreatorProfile() {
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
                   <h2 className="section-heading">{t.campaignActivity}</h2>
-                  <p className="section-subtitle">{t.campaignActivitySub}</p>
                 </div>
                 <CampaignActivityList
                   acceptedCampusInvitation={acceptedCampusInvitation}
@@ -302,7 +301,6 @@ export default function CreatorProfile() {
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
                   <h2 className="section-heading">{t.feedbackHighlights}</h2>
-                  <p className="section-subtitle">{t.feedbackHighlightsSub}</p>
                 </div>
                 <ReviewList creator={creator} />
               </section>
@@ -310,7 +308,6 @@ export default function CreatorProfile() {
               <section className="panel overflow-hidden">
                 <div className="border-b border-border px-5 py-4">
                   <h2 className="section-heading">{t.campaignSuitability}</h2>
-                  <p className="section-subtitle">{t.campaignSuitabilitySub}</p>
                 </div>
                 <div className="p-5">
                   <div className="flex items-end gap-3">
@@ -417,7 +414,6 @@ function ConnectLineSection({ userId }: { userId: string }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="section-heading">{t.lineTitle}</h2>
-            <p className="section-subtitle">{t.lineSub}</p>
           </div>
           {status === 'connected' && (
             <Badge className="shrink-0 rounded-full bg-primary/10 text-primary hover:bg-blue-50">{t.lineConnected}</Badge>
