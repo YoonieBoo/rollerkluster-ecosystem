@@ -14,13 +14,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Only creator accounts can connect social accounts.' }, { status: 403 });
   }
 
-  const body = await request.json().catch(() => ({})) as { platform?: string };
+  const body = await request.json().catch(() => ({})) as { platform?: string; returnTo?: string };
   if (!isSocialPlatform(body.platform)) return NextResponse.json({ error: 'Unknown platform.' }, { status: 400 });
   if (!isPlatformConfigured(body.platform)) {
     return NextResponse.json({ error: 'This connection is not available yet.' }, { status: 503 });
   }
 
-  const state = signState(caller.value.user.id, body.platform);
+  const state = signState(caller.value.user.id, body.platform, body.returnTo === 'approved-content' ? 'approved-content' : 'profile');
   const url = body.platform === 'instagram' ? instagramAuthorizeUrl(state) : tiktokAuthorizeUrl(state);
   return NextResponse.json({ url });
 }

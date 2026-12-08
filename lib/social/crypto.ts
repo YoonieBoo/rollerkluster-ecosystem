@@ -23,17 +23,19 @@ export function decryptToken(stored: string) {
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8');
 }
 
-type StatePayload = { c: string; p: SocialPlatform; e: number; n: string };
+/** Where to send the creator after connecting (only known pages). */
+export type ReturnTo = 'profile' | 'approved-content';
+type StatePayload = { c: string; p: SocialPlatform; e: number; n: string; r?: ReturnTo };
 const STATE_TTL_MS = 15 * 60 * 1000;
 
-export function signState(creatorId: string, platform: SocialPlatform) {
-  const payload: StatePayload = { c: creatorId, p: platform, e: Date.now() + STATE_TTL_MS, n: randomBytes(8).toString('hex') };
+export function signState(creatorId: string, platform: SocialPlatform, returnTo: ReturnTo = 'profile') {
+  const payload: StatePayload = { c: creatorId, p: platform, e: Date.now() + STATE_TTL_MS, n: randomBytes(8).toString('hex'), r: returnTo };
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const signature = createHmac('sha256', signingKey()).update(body).digest('base64url');
   return `${body}.${signature}`;
 }
 
-export function verifyState(state: string | null, platform: SocialPlatform): string | null {
+export function verifyState(state: string | null, platform: SocialPlatform): { creatorId: string; returnTo: ReturnTo } | null {
   if (!state) return null;
   const [body, signature] = state.split('.');
   if (!body || !signature) return null;
@@ -43,7 +45,7 @@ export function verifyState(state: string | null, platform: SocialPlatform): str
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as StatePayload;
     if (payload.p !== platform || payload.e < Date.now() || typeof payload.c !== 'string') return null;
-    return payload.c;
+    return { creatorId: payload.c, returnTo: payload.r === 'approved-content' ? 'approved-content' : 'profile' };
   } catch {
     return null;
   }

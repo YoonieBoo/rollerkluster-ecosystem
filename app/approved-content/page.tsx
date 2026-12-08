@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useApp } from '@/lib/app-context';
+import { ConnectAccountsPrompt } from '@/components/connect-accounts-prompt';
 import { useCurrentCreator } from '@/lib/use-current-creator';
 import { useLanguage, useT } from '@/lib/language-context';
 import type { Submission } from '@/lib/mock-data';
@@ -66,6 +67,8 @@ export default function ApprovedContentPage() {
               <p className="page-description">{t.approvedContentSub}</p>
             </div>
           </header>
+
+          <ConnectAccountsPrompt />
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile label={t.totalApproved} value={approved.length.toLocaleString()} />
