@@ -1,3 +1,4 @@
+import { postApi } from './api-client';
 import { supabase } from './supabase-client';
 import { normalizeAdditionalPlatforms } from './creator-onboarding';
 import type { Campaign, Creator, Engagement, Submission } from './mock-data';
@@ -272,25 +273,20 @@ export async function insertCreatorSubmission(submission: Submission) {
   return mapSubmissionFromRow(row[0]);
 }
 
-export async function updateCreatorSubmission(
+/**
+ * Save a brand / campaign manager review through the server, which also
+ * completes the creator's engagement and saves their rank on approval.
+ */
+export async function reviewCreatorSubmission(
   submissionId: string,
   updates: Partial<Submission> & { reviewedBy?: string },
+  creatorRank?: string,
 ) {
-  const row = await supabaseRequest<CreatorSubmissionRow[]>(`/rest/v1/submissions?id=eq.${encodeURIComponent(submissionId)}&select=*`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=representation' },
-    body: JSON.stringify(mapSubmissionToUpdate(updates)),
-  });
-  console.log('REVIEW SAVED TO SUPABASE', row[0]?.id);
-  return mapSubmissionFromRow(row[0]);
-}
-
-export async function persistCreatorRank(creatorId: string, rank: string) {
-  await supabaseRequest(`/rest/v1/users?id=eq.${encodeURIComponent(creatorId)}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ creator_rank: rank }),
-  });
-  console.log('RANK UPDATED IN SUPABASE', creatorId, rank);
+  const result = await postApi<{ submission: CreatorSubmissionRow; engagementCompleted: boolean }>(
+    '/api/submissions/review',
+    { submissionId, patch: mapSubmissionToUpdate(updates), creatorRank },
+  );
+  return { submission: mapSubmissionFromRow(result.submission), engagementCompleted: result.engagementCompleted };
 }
 
 function mapEngagementFromRow(row: EngagementRow): Engagement {

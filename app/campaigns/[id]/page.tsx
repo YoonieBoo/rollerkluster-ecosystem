@@ -847,17 +847,32 @@ function SubmissionReview({
 }: {
   submissions: Submission[];
   creators: { id: string; name: string }[];
-  reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string) => void;
+  reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string) => Promise<void>;
 }) {
   const bt = useBrandT();
   const statusText = useStatusText();
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState('');
   if (submissions.length === 0) return null;
+
+  const review = async (submissionId: string, status: Submission['status'], notes: string) => {
+    setReviewError('');
+    setReviewingId(submissionId);
+    try {
+      await reviewSubmission(submissionId, status, notes);
+    } catch (error) {
+      setReviewError(`${bt.errReviewNotSaved} ${error instanceof Error ? error.message : ''}`.trim());
+    } finally {
+      setReviewingId(null);
+    }
+  };
 
   return (
     <div className="panel overflow-hidden">
       <div className="border-b border-border px-5 py-4">
         <h2 className="section-heading">{bt.creatorSubmissions}</h2>
         <p className="section-subtitle">{bt.submissionsSub}</p>
+        {reviewError && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{reviewError}</p>}
       </div>
       <div className="divide-y divide-border">
         {submissions.map(submission => {
@@ -874,8 +889,8 @@ function SubmissionReview({
                 {submission.notes && <p className="mt-2 text-sm text-muted-foreground">{submission.notes}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewSubmission(submission.id, 'approved', 'Approved for campaign completion.')}>{bt.approve}</Button>
-                <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewSubmission(submission.id, 'changes_requested', 'Please revise based on campaign requirements.')}>{bt.requestChanges}</Button>
+                <Button size="sm" className="h-8 bg-primary text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'approved', bt.reviewNoteApproved)}>{bt.approve}</Button>
+                <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'changes_requested', bt.reviewNoteChanges)}>{bt.requestChanges}</Button>
               </div>
             </div>
           );

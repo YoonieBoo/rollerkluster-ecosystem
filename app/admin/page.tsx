@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { brandRankLabel, statusTone } from '@/lib/platform-utils';
 import { RankBadge } from '@/components/rank-badge';
 import { useBrandT } from '@/lib/translations-brand';
+import { postApi } from '@/lib/api-client';
 import { useCategoryLabel, useStatusText } from '@/lib/language-context';
 import {
   getMonthYear,
@@ -123,6 +124,8 @@ export default function GovernanceAdmin() {
   const [realApplicants, setRealApplicants] = useState<RealCreatorApplication[]>([]);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [applicationError, setApplicationError] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const bt = useBrandT();
   const statusText = useStatusText();
   const categoryLabel = useCategoryLabel();
@@ -162,13 +165,15 @@ export default function GovernanceAdmin() {
   };
 
   const setVerification = async (userId: string, verificationStatus: 'verified' | 'rejected') => {
-    if (!supabase) return;
     setApplicationError('');
     setApprovingId(userId);
-    const { error } = await supabase.from('creator_profiles').update({ verification_status: verificationStatus }).eq('user_id', userId);
-    if (error) {
+    try {
+      // Server route: the database does not let a brand edit a creator's
+      // profile directly, so a browser update was silently ignored.
+      await postApi('/api/creators/verification', { creatorId: userId, status: verificationStatus });
+    } catch (error) {
       console.error('APPLICATION UPDATE FAILED', error);
-      setApplicationError(bt.errUpdateApplication);
+      setApplicationError(`${bt.errUpdateApplication} ${error instanceof Error ? error.message : ''}`.trim());
     }
     await fetchRealApplicants();
     setApprovingId(null);
@@ -202,9 +207,12 @@ export default function GovernanceAdmin() {
       },
     }));
   };
-  const reviewWithDraft = (submission: Submission, status: Submission['status']) => {
+  const reviewWithDraft = async (submission: Submission, status: Submission['status']) => {
     const draft = getDraft(submission.id);
-    reviewSubmission(submission.id, status, draft.feedback || draft.rejectedReason, {
+    setReviewError('');
+    setReviewingId(submission.id);
+    try {
+      await reviewSubmission(submission.id, status, draft.feedback || draft.rejectedReason, {
       staffFeedback: draft.feedback,
       rejectedReason: draft.rejectedReason,
       views: toOptionalNumber(draft.views),
@@ -215,7 +223,12 @@ export default function GovernanceAdmin() {
       saves: toOptionalNumber(draft.saves),
       engagementRate: toOptionalNumber(draft.engagementRate),
       cpiScore: toOptionalNumber(draft.cpiScore),
-    });
+      });
+    } catch (error) {
+      setReviewError(`${bt.errReviewNotSaved} ${error instanceof Error ? error.message : ''}`.trim());
+    } finally {
+      setReviewingId(null);
+    }
   };
 
   const getEngagementStatusColor = (status: string) => {
@@ -492,6 +505,7 @@ export default function GovernanceAdmin() {
 
           {activeTab === 'submissions' && (
             <div className="space-y-4">
+              {reviewError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{reviewError}</p>}
               {submissions.length === 0 ? (
                 <Card className="p-12 text-center border border-border rounded-xl shadow-sm">
                   <p className="text-foreground font-medium">{bt.noSubmissionsYet}</p>
@@ -546,9 +560,9 @@ export default function GovernanceAdmin() {
                           className="min-h-16 bg-white"
                         />
                         <div className="flex flex-wrap gap-2">
-                          <Button size="sm" className="h-8 bg-primary text-xs" onClick={() => reviewWithDraft(submission, 'approved')}>{bt.approve}</Button>
-                          <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" onClick={() => reviewWithDraft(submission, 'needs_changes')}>{bt.requestChanges}</Button>
-                          <Button size="sm" variant="outline" className="h-8 border-red-200 bg-red-50 text-xs text-red-700 hover:bg-red-100" onClick={() => reviewWithDraft(submission, 'rejected')}>{bt.reject}</Button>
+                          <Button size="sm" className="h-8 bg-primary text-xs" disabled={reviewingId !== null} onClick={() => void reviewWithDraft(submission, 'approved')}>{bt.approve}</Button>
+                          <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" disabled={reviewingId !== null} onClick={() => void reviewWithDraft(submission, 'needs_changes')}>{bt.requestChanges}</Button>
+                          <Button size="sm" variant="outline" className="h-8 border-red-200 bg-red-50 text-xs text-red-700 hover:bg-red-100" disabled={reviewingId !== null} onClick={() => void reviewWithDraft(submission, 'rejected')}>{bt.reject}</Button>
                         </div>
                       </div>
                     </div>

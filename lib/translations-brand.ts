@@ -221,6 +221,9 @@ const brandTranslations = {
     compareCreators: 'Compare creators',
     viewCampaigns: 'View campaigns',
     invitedOk: 'Invite sent.',
+    errReviewNotSaved: 'The review was not saved:',
+    reviewNoteApproved: 'Approved for campaign completion.',
+    reviewNoteChanges: 'Please revise based on campaign requirements.',
     // @@en-end
   },
   th: {
@@ -439,6 +442,9 @@ const brandTranslations = {
     compareCreators: 'เปรียบเทียบครีเอเตอร์',
     viewCampaigns: 'ดูแคมเปญ',
     invitedOk: 'ส่งคำเชิญแล้ว',
+    errReviewNotSaved: 'ยังไม่ได้บันทึกผลการตรวจ:',
+    reviewNoteApproved: 'อนุมัติแล้ว งานแคมเปญนี้เสร็จสมบูรณ์',
+    reviewNoteChanges: 'กรุณาแก้ไขตามข้อกำหนดของแคมเปญ',
     // @@th-end
   },
 } as const;

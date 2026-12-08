@@ -19,7 +19,6 @@ import {
   CreatorMonthlyPerformance,
   CreatorRankHistory,
   MonthlyCreatorReport,
-  ScholarshipHourLog,
   calculateCreatorRank,
   rankFromLegacyBadge,
   normalizeSubmissionStatus,
@@ -32,8 +31,7 @@ import {
   hasSupabaseConfig,
   insertCampaign,
   insertCreatorSubmission,
-  persistCreatorRank,
-  updateCreatorSubmission,
+  reviewCreatorSubmission,
 } from './supabase-data';
 import { getCreatorMonthlyPerformance } from './creator-performance-source';
 import { supabase } from './supabase-client';
@@ -47,7 +45,6 @@ interface AppContextType {
   trainingModules: TrainingModule[];
   monthlyReports: MonthlyCreatorReport[];
   rankHistory: CreatorRankHistory[];
-  scholarshipHourLogs: ScholarshipHourLog[];
   addCreator: (creator: Omit<Creator, 'id' | 'approvalStatus' | 'verified' | 'reputationScore' | 'completedEngagements' | 'contentQualityScore' | 'approvalRate' | 'evaluations' | 'joinedDate'>) => void;
   updateCreator: (creator: Creator) => void;
   addCampaign: (campaign: Omit<Campaign, 'id' | 'createdAt' | 'status' | 'brandOwnerId'> & { status?: Campaign['status'] }) => Promise<Campaign>;
@@ -61,7 +58,7 @@ interface AppContextType {
   rejectCreator: (creatorId: string) => void;
   completeTrainingModule: (moduleId: string, creatorId: string) => void;
   addSubmission: (submission: Omit<Submission, 'id' | 'status' | 'submittedAt'> & { status?: Submission['status'] }) => Promise<Submission>;
-  reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string, updates?: Partial<Pick<Submission, 'views' | 'impressions' | 'likes' | 'comments' | 'shares' | 'saves' | 'engagementRate' | 'cpiScore' | 'staffFeedback' | 'rejectedReason'>>) => void;
+  reviewSubmission: (submissionId: string, status: Submission['status'], reviewNotes?: string, updates?: Partial<Pick<Submission, 'views' | 'impressions' | 'likes' | 'comments' | 'shares' | 'saves' | 'engagementRate' | 'cpiScore' | 'staffFeedback' | 'rejectedReason'>>) => Promise<void>;
   addEvaluation: (creatorId: string, evaluation: CreatorEvaluation) => void;
   getMonthlyPerformance: (creatorId: string, month: number, year: number) => CreatorMonthlyPerformance | undefined;
   generateMonthlyReport: (creatorId: string, month: number, year: number) => MonthlyCreatorReport | undefined;
@@ -86,7 +83,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [trainingModules, setTrainingModules] = useState<TrainingModule[]>(initialTrainingModules);
   const [monthlyReports, setMonthlyReports] = useState<MonthlyCreatorReport[]>([]);
   const [rankHistory, setRankHistory] = useState<CreatorRankHistory[]>([]);
-  const [scholarshipHourLogs, setScholarshipHourLogs] = useState<ScholarshipHourLog[]>([]);
 
   useEffect(() => {
     if (!hasSupabaseConfig() || !authHydrated) return;
@@ -418,90 +414,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return nextSubmission;
   };
 
-  const reviewSubmission: AppContextType['reviewSubmission'] = (submissionId, status, reviewNotes, updates) => {
+  // Waits for the server: if the review is not saved, the screen goes back to
+  // what it was and the caller gets the error to show. Approving also
+  // completes the creator's engagement (server side), which is what moves the
+  // fee into "Earned". Scholarship hours are worked out from the saved
+  // approved submissions, so they survive a reload.
+  const reviewSubmission: AppContextType['reviewSubmission'] = async (submissionId, status, reviewNotes, updates) => {
     const today = new Date().toISOString().slice(0, 10);
     const existingSubmission = submissions.find(item => item.id === submissionId);
-    const reviewedSubmission = existingSubmission
-      ? {
-          ...existingSubmission,
-          ...updates,
-          status,
-          reviewNotes,
-          staffFeedback: updates?.staffFeedback ?? reviewNotes ?? existingSubmission.staffFeedback,
-          reviewedAt: today,
-          approvedAt: normalizeSubmissionStatus(status) === 'approved' ? today : existingSubmission.approvedAt,
-          rejectedReason: normalizeSubmissionStatus(status) === 'rejected' ? updates?.rejectedReason ?? reviewNotes : existingSubmission.rejectedReason,
-        }
+    if (!existingSubmission) throw new Error('Submission not found.');
+    const approved = normalizeSubmissionStatus(status) === 'approved';
+    const reviewedSubmission: Submission = {
+      ...existingSubmission,
+      ...updates,
+      status,
+      reviewNotes,
+      staffFeedback: updates?.staffFeedback ?? reviewNotes ?? existingSubmission.staffFeedback,
+      reviewedAt: today,
+      approvedAt: approved ? today : existingSubmission.approvedAt,
+      rejectedReason: normalizeSubmissionStatus(status) === 'rejected' ? updates?.rejectedReason ?? reviewNotes : existingSubmission.rejectedReason,
+    };
+
+    const creator = creators.find(item => item.id === existingSubmission.creatorId);
+    const previousRank = creator ? rankFromLegacyBadge(creator.badge) : undefined;
+    const nextRank = approved && creator
+      ? calculateCreatorRank(
+          submissions
+            .map(item => item.id === submissionId ? reviewedSubmission : item)
+            .filter(item => item.creatorId === existingSubmission.creatorId),
+          previousRank,
+          creator,
+        ).currentRank
       : undefined;
 
-    setSubmissions(current => current.map(submission => submission.id === submissionId
-      ? {
-          ...submission,
-          ...updates,
-          status,
-          reviewNotes,
-          staffFeedback: updates?.staffFeedback ?? reviewNotes ?? submission.staffFeedback,
-          reviewedAt: today,
-          approvedAt: normalizeSubmissionStatus(status) === 'approved' ? today : submission.approvedAt,
-          rejectedReason: normalizeSubmissionStatus(status) === 'rejected' ? updates?.rejectedReason ?? reviewNotes : submission.rejectedReason,
-        }
-      : submission,
-    ));
+    setSubmissions(current => current.map(item => item.id === submissionId ? reviewedSubmission : item));
 
-    if (hasSupabaseConfig() && reviewedSubmission) {
-      updateCreatorSubmission(submissionId, reviewedSubmission)
-        .then((persistedSubmission) => {
-          setSubmissions(current => current.map(item => item.id === submissionId ? persistedSubmission : item));
-        })
-        .catch((error) => {
-          console.error(error);
-        });
+    if (hasSupabaseConfig()) {
+      try {
+        const result = await reviewCreatorSubmission(submissionId, reviewedSubmission, nextRank);
+        setSubmissions(current => current.map(item => item.id === submissionId ? result.submission : item));
+        if (result.engagementCompleted) {
+          setEngagements(current => current.map(engagement =>
+            engagement.campaignId === existingSubmission.campaignId
+            && engagement.creatorId === existingSubmission.creatorId
+            && (engagement.status === 'accepted' || engagement.status === 'active')
+              ? { ...engagement, status: 'completed', endDate: engagement.endDate ?? today }
+              : engagement,
+          ));
+        }
+      } catch (error) {
+        setSubmissions(current => current.map(item => item.id === submissionId ? existingSubmission : item));
+        throw error;
+      }
+    } else if (approved && existingSubmission.engagementId) {
+      // Demo mode only.
+      void updateEngagementStatus(existingSubmission.engagementId, 'completed');
     }
 
-    if (normalizeSubmissionStatus(status) === 'approved' && existingSubmission) {
-      if (existingSubmission.engagementId) {
-        updateEngagementStatus(existingSubmission.engagementId, 'completed');
-      }
-      setScholarshipHourLogs(current => [
+    if (creator && previousRank && nextRank && previousRank !== nextRank) {
+      setRankHistory(current => [
         {
-          id: `hour-${submissionId}-${Date.now()}`,
-          creatorId: existingSubmission.creatorId,
-          submissionId,
-          month: new Date(today).getMonth() + 1,
-          year: new Date(today).getFullYear(),
-          reason: 'Approved content',
-          hours: 1,
-          createdAt: today,
+          id: `rank-${creator.id}-${Date.now()}`,
+          creatorId: creator.id,
+          previousRank,
+          newRank: nextRank,
+          reason: 'Approved content moved creator rank progress.',
+          changedAt: today,
         },
         ...current,
       ]);
-
-      const creator = creators.find(item => item.id === existingSubmission.creatorId);
-      if (creator) {
-        const creatorSubmissions = submissions
-          .map(item => item.id === submissionId ? { ...item, ...updates, status, approvedAt: today, reviewedAt: today } : item)
-          .filter(item => item.creatorId === existingSubmission.creatorId);
-        const previousRank = rankFromLegacyBadge(creator.badge);
-        const nextRank = calculateCreatorRank(creatorSubmissions, previousRank, creator).currentRank;
-        if (hasSupabaseConfig()) {
-          persistCreatorRank(creator.id, nextRank).catch((error) => {
-            console.error(error);
-          });
-        }
-        if (previousRank !== nextRank) {
-          setRankHistory(current => [
-            {
-              id: `rank-${creator.id}-${Date.now()}`,
-              creatorId: creator.id,
-              previousRank,
-              newRank: nextRank,
-              reason: 'Approved content moved creator rank progress.',
-              changedAt: today,
-            },
-            ...current,
-          ]);
-        }
-      }
     }
   };
 
@@ -569,7 +550,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         trainingModules,
         monthlyReports,
         rankHistory,
-        scholarshipHourLogs,
         addCreator,
         updateCreator,
         addCampaign,
