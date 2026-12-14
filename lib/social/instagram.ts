@@ -198,3 +198,42 @@ export function instagramShortcode(url: string | null | undefined) {
   const match = (url ?? '').match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
   return match ? match[1] : null;
 }
+
+export type InstagramAudience = {
+  cities: { name: string; share: number }[];
+  ages: { name: string; share: number }[];
+  genders: { name: string; share: number }[];
+};
+
+/**
+ * Follower demographics (city, age, gender) as shares of the total. Instagram
+ * only returns these for accounts with 100+ followers; returns null when
+ * unavailable rather than failing.
+ */
+export async function instagramAudience(accessToken: string, instagramId: string): Promise<InstagramAudience | null> {
+  const breakdown = async (dimension: 'city' | 'age' | 'gender') => {
+    try {
+      const json = await readJson(await fetch(graph(`/${instagramId}/insights?${new URLSearchParams({
+        metric: 'follower_demographics',
+        period: 'lifetime',
+        metric_type: 'total_value',
+        breakdown: dimension,
+        access_token: accessToken,
+      }).toString()}`)));
+      const row = ((json.data ?? []) as { total_value?: { breakdowns?: { results?: { dimension_values?: string[]; value?: number }[] }[] } }[])[0];
+      const results = row?.total_value?.breakdowns?.[0]?.results ?? [];
+      const total = results.reduce((sum, item) => sum + (item.value ?? 0), 0);
+      if (total <= 0) return [];
+      return results
+        .map(item => ({ name: item.dimension_values?.[0] ?? '', share: Math.round(((item.value ?? 0) / total) * 1000) / 10 }))
+        .filter(item => item.name)
+        .sort((a, b) => b.share - a.share)
+        .slice(0, 6);
+    } catch {
+      return [];
+    }
+  };
+  const [cities, ages, genders] = await Promise.all([breakdown('city'), breakdown('age'), breakdown('gender')]);
+  if (cities.length === 0 && ages.length === 0 && genders.length === 0) return null;
+  return { cities, ages, genders };
+}
