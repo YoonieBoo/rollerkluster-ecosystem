@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-client';
 import { Sidebar } from '@/components/sidebar';
+import { PayoutsPanel } from '@/components/payouts-panel';
 import { useApp } from '@/lib/app-context';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -120,8 +121,8 @@ function getLifecycleStage(applicant: RealCreatorApplication): LifecycleStage {
 }
 
 export default function GovernanceAdmin() {
-  const { creators, campaigns, engagements, submissions, approveCreator, rejectCreator, reviewSubmission, updateEngagementStatus } = useApp();
-  const [activeTab, setActiveTab] = useState<'approvals' | 'lifecycle' | 'submissions' | 'performance' | 'ranks'>('approvals');
+  const { creators, campaigns, engagements, submissions, approveCreator, rejectCreator, reviewSubmission, updateEngagementStatus, isCampaignManager } = useApp();
+  const [activeTab, setActiveTab] = useState<'approvals' | 'lifecycle' | 'submissions' | 'performance' | 'ranks' | 'payouts'>('approvals');
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, ReviewDraft>>({});
   const [realApplicants, setRealApplicants] = useState<RealCreatorApplication[]>([]);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -287,7 +288,7 @@ export default function GovernanceAdmin() {
 
           {/* Tabs */}
           <div className="mb-6 flex gap-2 overflow-x-auto border-b border-border pb-px">
-            {(['approvals', 'lifecycle', 'submissions', 'performance', 'ranks'] as const).map(tab => (
+            {([...(['approvals', 'lifecycle', 'submissions', 'performance', 'ranks'] as const), ...(isCampaignManager ? (['payouts'] as const) : [])]).map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -302,6 +303,7 @@ export default function GovernanceAdmin() {
                 {tab === 'submissions' && bt.tabSubmissions}
                 {tab === 'performance' && bt.tabPerformance}
                 {tab === 'ranks' && bt.tabRanks}
+                {tab === 'payouts' && 'Payouts'}
               </button>
             ))}
           </div>
@@ -649,6 +651,8 @@ export default function GovernanceAdmin() {
               </div>
             </div>
           )}
+
+          {activeTab === 'payouts' && isCampaignManager && <PayoutsPanel />}
 
           {activeTab === 'ranks' && (
             <div className="grid gap-4">

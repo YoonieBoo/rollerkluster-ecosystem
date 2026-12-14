@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
+import { PageFrame } from '@/components/portal/page-frame';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/lib/app-context';
@@ -20,9 +20,7 @@ export default function SubmissionDetailPage() {
 
   if (!submission) {
     return (
-      <div className="flex h-screen ecosystem-shell">
-        <Sidebar />
-        <main className="flex-1 overflow-auto">
+      <PageFrame page="submissions">
           <div className="page-wrap">
             <Link href="/notifications" className="quiet-link inline-flex items-center gap-2">
               <ArrowLeft className="size-4" />
@@ -33,8 +31,7 @@ export default function SubmissionDetailPage() {
               <p className="mt-1 text-sm text-muted-foreground">This content submission may have been removed or is not available.</p>
             </div>
           </div>
-      </main>
-    </div>
+      </PageFrame>
     );
   }
 
@@ -42,9 +39,7 @@ export default function SubmissionDetailPage() {
   const feedback = submission.staffFeedback ?? submission.reviewNotes ?? submission.rejectedReason;
 
   return (
-    <div className="flex h-screen ecosystem-shell">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
+    <PageFrame page="submissions">
         <div className="page-wrap max-w-[980px]">
           <Link href="/notifications" className="quiet-link inline-flex items-center gap-2">
             <ArrowLeft className="size-4" />
@@ -102,8 +97,7 @@ export default function SubmissionDetailPage() {
             </aside>
           </section>
         </div>
-      </main>
-    </div>
+      </PageFrame>
   );
 }
 

@@ -50,6 +50,8 @@ export interface Campaign {
   briefReady?: boolean;
   startDate: string;
   endDate: string;
+  /** Content due date: the brief's submission deadline, else the campaign end date. */
+  deadline?: string;
   targetNiches: string[];
   targetPlatforms: string[];
   minFollowers: number;

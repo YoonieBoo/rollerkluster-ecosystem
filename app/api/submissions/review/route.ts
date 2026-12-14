@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     };
     const message = messages[status];
     if (message) {
-      await notifyCreator(adminClient, creatorId, { ...message, url: '/approved-content' }).catch(error => {
+      await notifyCreator(adminClient, creatorId, { ...message, url: status === 'approved' ? '/approved-content' : '/submissions' }).catch(error => {
         console.error('REVIEW NOTIFY FAILED', error);
       });
     }

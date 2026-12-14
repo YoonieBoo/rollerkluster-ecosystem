@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Sidebar } from '@/components/sidebar';
+import { PageFrame } from '@/components/portal/page-frame';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen, CheckCircle2, Clock3, GraduationCap, PlayCircle, ShieldCheck } from 'lucide-react';
@@ -29,9 +29,7 @@ export default function TrainingHub() {
   const nextModule = trainingModules.find(module => !module.completedBy.includes(creatorId));
 
   return (
-    <div className="flex h-screen ecosystem-shell">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
+    <PageFrame page="training">
         <div className="page-wrap">
           <header className="page-header">
             <div>
@@ -158,8 +156,7 @@ export default function TrainingHub() {
             <Guidance icon={<ShieldCheck className="size-4" />} title={t.guideQualityTitle} detail={t.guideQualityDetail} />
           </section>
         </div>
-      </main>
-    </div>
+      </PageFrame>
   );
 }
 

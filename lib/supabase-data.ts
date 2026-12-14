@@ -82,6 +82,7 @@ type BriefRow = {
   platforms: string[] | null;
   poster_image_urls: string[] | null;
   raw_brief: string | null;
+  submission_deadline?: string | null;
   updated_at: string | null;
 };
 
@@ -174,7 +175,7 @@ export async function fetchCampaigns(brandOwnerId?: string, options: { includeUn
   const idFilter = `in.(${rows.map((r) => r.id).join(',')})`;
   const [briefRows, criteriaRows] = await Promise.all([
     supabaseRequest<BriefRow[]>(
-      `/rest/v1/briefs?select=id,campaign_id,objective,target_audience,content_direction,platforms,poster_image_urls,raw_brief,updated_at&campaign_id=${idFilter}&order=updated_at.desc`
+      `/rest/v1/briefs?select=id,campaign_id,objective,target_audience,content_direction,platforms,poster_image_urls,raw_brief,submission_deadline,updated_at&campaign_id=${idFilter}&order=updated_at.desc`
     ).catch(() => []),
     supabaseRequest<AcceptanceCriteriaRow[]>(
       `/rest/v1/acceptance_criteria?select=campaign_id,key_messages,brand_rules_do,brand_rules_dont,hashtags,mentions,cta&campaign_id=${idFilter}`
@@ -475,6 +476,7 @@ function mapCampaignFromRow(row: CampaignRow, brief?: BriefRow, criteria?: Accep
     briefReady: isPublished,
     startDate: dateOnly(row.campaign_start_date ?? row.created_at) ?? new Date().toISOString().slice(0, 10),
     endDate: dateOnly(row.campaign_end_date ?? row.created_at) ?? new Date().toISOString().slice(0, 10),
+    deadline: dateOnly(brief?.submission_deadline ?? row.campaign_end_date ?? null) ?? undefined,
     targetNiches: extraList(extras.target_niches).length ? extraList(extras.target_niches) : ['Creator Campus'],
     targetPlatforms: (isPublished && platforms.length ? platforms : undefined) ?? ['Instagram', 'TikTok', 'Facebook'],
     minFollowers: typeof extras.min_followers === 'number' ? extras.min_followers : 0,

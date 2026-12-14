@@ -9,11 +9,13 @@ type Lang = 'en' | 'th';
 interface LanguageContextValue {
   lang: Lang;
   toggleLang: () => void;
+  setLang: (lang: Lang) => void;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   lang: 'en',
   toggleLang: () => {},
+  setLang: () => {},
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
@@ -32,8 +34,13 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const chooseLang = (next: Lang) => {
+    localStorage.setItem('rk-lang', next);
+    setLang(next);
+  };
+
   return (
-    <LanguageContext.Provider value={{ lang, toggleLang }}>
+    <LanguageContext.Provider value={{ lang, toggleLang, setLang: chooseLang }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -64,4 +71,10 @@ export function formatBaht(amount: number) {
 export function useCategoryLabel() {
   const t = useT();
   return (category: string) => t.categoryNames[category] ?? category;
+}
+
+/** Inline Thai / English text: L('ไทย', 'English'). */
+export function useL() {
+  const { lang } = useContext(LanguageContext);
+  return (th: string, en: string) => (lang === 'th' ? th : en);
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Sidebar } from '@/components/sidebar';
+import { PageFrame } from '@/components/portal/page-frame';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -251,9 +252,7 @@ function CreatorProfileSetup() {
     : t.viewModeSub;
 
   return (
-    <div className="flex h-screen ecosystem-shell">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
+    <PageFrame page="profile" title={{ th: 'แก้ไขโปรไฟล์', en: 'Edit Profile' }}>
         <div className="page-wrap max-w-[980px]">
           <Link href={profileHref} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-primary">
             <ArrowLeft className="size-4" />
@@ -446,8 +445,7 @@ function CreatorProfileSetup() {
             </div>
           </Card>
         </div>
-      </main>
-    </div>
+      </PageFrame>
   );
 }
 

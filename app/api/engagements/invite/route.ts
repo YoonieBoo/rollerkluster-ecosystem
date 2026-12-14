@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   const notified = await notifyCreator(adminClient, creatorId, {
     title: 'New campaign invite / คำเชิญแคมเปญใหม่',
     body: `${brandName} invited you to ${campaignTitle}.${feeText} Open RollerKluster to reply.`,
-    url: '/notifications',
+    url: '/invites',
   });
 
   return NextResponse.json({ ok: true, notified });

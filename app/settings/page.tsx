@@ -1,6 +1,6 @@
 'use client';
 
-import { Sidebar } from '@/components/sidebar';
+import { PageFrame } from '@/components/portal/page-frame';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -9,9 +9,7 @@ import { Settings } from 'lucide-react';
 
 export default function SettingsPage() {
   return (
-    <div className="flex h-screen ecosystem-shell">
-      <Sidebar />
-      <main className="flex-1 overflow-auto">
+    <PageFrame page="profile" title={{ th: 'ตั้งค่า', en: 'Settings' }}>
         <div className="page-wrap max-w-[1100px]">
           <header className="page-header">
             <div>
@@ -55,7 +53,6 @@ export default function SettingsPage() {
             </div>
           </Card>
         </div>
-      </main>
-    </div>
+      </PageFrame>
   );
 }

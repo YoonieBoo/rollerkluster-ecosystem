@@ -6,8 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 //   withdrawn = withdrawals requested or paid (rejected ones are given back)
 //   available = earned - withdrawn
 
-export const WITHHOLDING_TAX_RATE = 0.03;
-export const MIN_WITHDRAWAL = 100;
+export { MIN_WITHDRAWAL, WITHHOLDING_TAX_RATE, splitTax } from './tax';
 
 export type WithdrawalRow = {
   id: string;
@@ -29,11 +28,6 @@ const money = (value: unknown) => {
   const n = typeof value === 'number' ? value : Number(value ?? 0);
   return Number.isFinite(n) ? n : 0;
 };
-
-export function splitTax(amount: number) {
-  const withholdingTax = Math.round(amount * WITHHOLDING_TAX_RATE * 100) / 100;
-  return { withholdingTax, net: Math.round((amount - withholdingTax) * 100) / 100 };
-}
 
 export async function loadBalance(db: SupabaseClient, creatorId: string): Promise<{ balance: Balance; withdrawals: WithdrawalRow[] }> {
   const [engagements, withdrawals] = await Promise.all([

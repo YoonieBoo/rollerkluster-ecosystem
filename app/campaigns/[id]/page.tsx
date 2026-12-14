@@ -15,6 +15,8 @@ import { ArrowLeft, CheckCircle2, Clock, Mail, MessageSquare, Plus, UserX, Users
 import { cn } from '@/lib/utils';
 import { initials, statusTone } from '@/lib/platform-utils';
 import { useUiStore } from '@/lib/ui-store';
+import { useMessageThreads } from '@/lib/portal/queries';
+import { MessagesModal } from '@/components/portal/modals';
 import { SUPPORTED_SUBMISSION_PLATFORMS, type SubmissionPlatform } from '@/lib/creator-performance';
 import type { Campaign, Creator, Engagement, Submission } from '@/lib/mock-data';
 import { hasSupabaseConfig, isValidUuid } from '@/lib/supabase-data';
@@ -56,6 +58,12 @@ export default function CampaignDetail() {
   const categoryLabel = useCategoryLabel();
   const campaign = campaigns.find(c => c.id === campaignId);
   const campaignEngagements = engagements.filter(e => e.campaignId === campaignId);
+  // Contact Brand: the brand side of the creator message threads.
+  const [messageCreatorId, setMessageCreatorId] = useState<string | null>(null);
+  const { data: threadData } = useMessageThreads();
+  const unreadByCreator = new Map(
+    (threadData?.threads ?? []).filter(thread => thread.campaignId === campaignId).map(thread => [thread.creatorId, thread.unread] as const),
+  );
 
   if (activeRole === 'creator' && campaignId === 'au-creator-campus-2026') {
     return (
@@ -226,6 +234,8 @@ export default function CampaignDetail() {
                 title={bt.activeAssignments}
                 icon={<CheckCircle2 className="size-4" />}
                 items={confirmedEngagements}
+                onMessage={engagement => setMessageCreatorId(engagement.creatorId)}
+                unread={unreadByCreator}
                 creators={creators}
                 action={bt.markComplete}
                 onAction={(engagementId) => void runAction(() => updateEngagementStatus(engagementId, 'completed'))}
@@ -236,6 +246,8 @@ export default function CampaignDetail() {
                 title={bt.acceptedInvites}
                 icon={<CheckCircle2 className="size-4" />}
                 items={acceptedEngagements}
+                onMessage={engagement => setMessageCreatorId(engagement.creatorId)}
+                unread={unreadByCreator}
                 creators={creators}
                 action={bt.startWork}
                 primary
@@ -326,6 +338,17 @@ export default function CampaignDetail() {
           </div>
         </div>
       </main>
+      {campaign && messageCreatorId && (
+        <div className="cp" style={{ minHeight: 0, background: 'transparent' }}>
+          <MessagesModal
+            campaign={{ id: campaign.id, brand: campaign.brand, title: campaign.title }}
+            creatorId={messageCreatorId}
+            side="brand"
+            title={`${bt.messageCreator} • ${creators.find(item => item.id === messageCreatorId)?.name ?? 'Creator'}`}
+            onClose={() => setMessageCreatorId(null)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -815,6 +838,8 @@ function AssignmentSection({
   onAction,
   fee,
   onSetFee,
+  onMessage,
+  unread,
   primary = false,
 }: {
   title: string;
@@ -826,6 +851,9 @@ function AssignmentSection({
   /** The fee typed in the fee box at the top of the page, if any. */
   fee?: number;
   onSetFee?: (engagement: Engagement) => void;
+  /** Open the Contact Brand thread with this creator. */
+  onMessage?: (engagement: Engagement) => void;
+  unread?: Map<string, number>;
   primary?: boolean;
 }) {
   const bt = useBrandT();
@@ -860,6 +888,14 @@ function AssignmentSection({
                   </Button>
                 )}
                 <Badge variant="outline" className={cn('w-fit rounded-full', statusTone(engagement.status))}>{statusText(engagement.status)}</Badge>
+                {onMessage && (
+                  <Button variant="outline" size="sm" className="h-8 border-border bg-white text-xs" onClick={() => onMessage(engagement)}>
+                    {bt.messageCreator}
+                    {(unread?.get(engagement.creatorId) ?? 0) > 0 && (
+                      <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{unread?.get(engagement.creatorId)}</span>
+                    )}
+                  </Button>
+                )}
               </div>
               <Button variant={primary ? 'default' : 'outline'} size="sm" className={cn('h-8 text-xs', !primary && 'border-border bg-white')} onClick={() => onAction?.(engagement.id)}>
                 {action}
