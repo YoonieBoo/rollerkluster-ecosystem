@@ -22,7 +22,7 @@ import {
   SubmissionIcon,
   TrainingIcon,
 } from './icons';
-import { Modal, Pill, TierPill, cx, initialsOf, timeAgo } from './ui';
+import { Modal, Pill, TierPill, cx, timeAgo } from './ui';
 
 export type PortalPage =
   | 'home' | 'campaigns' | 'invites' | 'submissions' | 'approved' | 'earnings' | 'leaderboard' | 'profile'
@@ -149,7 +149,6 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
   const current = ALL_MENUS.find(menu => menu.id === page) ?? MENUS[0];
   const pageTitle = title ? L(title.th, title.en) : L(current.th, current.en);
   const pageSub = L(current.subTh, current.subEn);
-  const initials = initialsOf(portal.displayName);
 
   const badgeFor = (id: PortalPage) => {
     if (id === 'invites' && inviteCount > 0) return <span className="nav-badge num">{inviteCount}</span>;
@@ -187,25 +186,8 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
                   </Link>
                 );
               })}
-              <div style={{ height: 1, background: 'var(--border)', margin: '8px 4px' }} />
-              {EXTRA_MENUS.map(menu => {
-                const Icon = menu.icon;
-                return (
-                  <Link key={menu.id} href={menu.href} className={cx('nav-item', page === menu.id && 'active')} data-tip={L(menu.th, menu.en)}>
-                    <Icon />
-                    <span className="nav-label">{L(menu.th, menu.en)}</span>
-                  </Link>
-                );
-              })}
             </nav>
             <div className="sb-foot">
-              <Link href="/profile" className="sb-user">
-                <div className="avatar">{initials}</div>
-                <div className="sb-user-meta">
-                  <div className="sb-user-name">{portal.displayName}</div>
-                  <div className="sb-user-handle">{portal.handle}</div>
-                </div>
-              </Link>
               <button type="button" className={cx('nav-item')} onClick={signOut} data-tip={L('ออกจากระบบ', 'Sign out')}>
                 <SignOutIcon />
                 <span className="nav-label">{L('ออกจากระบบ', 'Sign out')}</span>
@@ -237,7 +219,6 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
                   <BellIcon />
                   {unread > 0 && <span className="notif-dot num">{unread > 9 ? '9+' : unread}</span>}
                 </button>
-                <Link href="/profile" className="avatar" title={L('โปรไฟล์', 'Profile')}>{initials}</Link>
               </div>
             </header>
             <main className="page-body">
@@ -269,7 +250,7 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
             <div className="sheet-backdrop open" onMouseDown={event => { if (event.target === event.currentTarget) setMoreOpen(false); }}>
               <div className="sheet-box">
                 <div className="section-title" style={{ marginBottom: 12 }}>{L('เมนูเพิ่มเติม', 'More')}</div>
-                {[...MENUS.slice(4), ...EXTRA_MENUS].map(menu => (
+                {MENUS.slice(4).map(menu => (
                   <button key={menu.id} type="button" className="sheet-item" onClick={() => { setMoreOpen(false); router.push(menu.href); }}>
                     <span>{L(menu.th, menu.en)}</span>
                     <span style={{ color: 'var(--cp-muted)' }}>→</span>
