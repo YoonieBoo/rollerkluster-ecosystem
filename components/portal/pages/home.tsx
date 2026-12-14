@@ -286,14 +286,11 @@ export function CreatorHome() {
                   <span>{L('ความคืบหน้าสู่', 'Progress to')} {nextTier}</span>
                   <span style={{ color: 'var(--brand)' }} className="num">{tierPct}%</span>
                 </div>
-                <div className="prog-track"><div className="prog-fill" style={{ width: `${tierPct}%` }} /></div>
+                <div className="prog-track" style={{ marginBottom: 14 }}><div className="prog-fill" style={{ width: `${tierPct}%` }} /></div>
               </>
             ) : (
-              <div style={{ fontSize: 12, fontWeight: 700 }}>{L('คุณอยู่ระดับสูงสุดแล้ว', 'You are at the top tier')}</div>
+              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 14 }}>{L('คุณอยู่ระดับสูงสุดแล้ว', 'You are at the top tier')}</div>
             )}
-            <div style={{ fontSize: 11.5, color: 'var(--cp-muted)', margin: '8px 0 14px' }}>
-              {L('ระดับขึ้นตามจำนวนผลงานที่ผ่านอนุมัติและแคมเปญที่ทำสำเร็จ', 'Tiers go up with approved content and completed campaigns.')}
-            </div>
             <div className="mini-stats-3" style={{ marginBottom: 14 }}>
               <div><div className="v num">{compactNumber(portal.followers)}</div><div className="l">{L('ผู้ติดตาม', 'Followers')}</div></div>
               <div><div className="v num" style={{ color: 'var(--brand)' }}>{portal.creator?.engagementRate ? `${Number(portal.creator.engagementRate).toFixed(1)}%` : '—'}</div><div className="l">{L('ER เฉลี่ย', 'Avg ER')}</div></div>

@@ -311,7 +311,6 @@ export function JobModal({ job, portal, onClose, onContact }: { job: Job | null;
             );
           })}
         </div>
-        <div className="wiz-hint">{L('คลิกที่จุดขั้นตอนที่ผ่านแล้วเพื่อย้อนดูบรีฟหรือข้อมูลที่ส่งไว้', 'Click any completed step dot to review the brief or submitted links')}</div>
         <div>
           <div className="wiz-current-head">
             <Pill tone={active === 4 || viewingPast ? 'green' : 'brand'}>{L(`ขั้นตอนที่ ${active} / 4`, `Step ${active} / 4`)}</Pill>

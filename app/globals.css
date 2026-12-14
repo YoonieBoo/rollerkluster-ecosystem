@@ -339,3 +339,10 @@
     min-height: 40px;
   }
 }
+
+/* No sub-texts or eyebrow labels under / above headings (product decision). */
+.page-description,
+.section-subtitle,
+.section-label {
+  display: none;
+}

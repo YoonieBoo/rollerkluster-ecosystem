@@ -51,12 +51,9 @@ export function CreatorLeaderboard() {
               <Pill tone="brand">{L('ความพร้อมของฉัน', 'My Readiness')}</Pill>
               {me && <span style={{ fontSize: 18, fontWeight: 900, color: 'var(--brand)' }}>#{me.rank}</span>}
             </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 14 }}>
               <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: '-0.03em' }} className="num">{me ? me.score : '—'}</span>
               <span style={{ fontSize: 15, color: 'var(--cp-muted)', fontWeight: 700 }}>/ 100</span>
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 14 }}>
-              {data ? L(`จากครีเอเตอร์ทั้งหมด ${data.total} คน`, `Out of ${data.total} active campus creators`) : L('กำลังคำนวณ…', 'Calculating…')}
             </div>
             {parts.map(part => (
               <div key={part.label} style={{ marginBottom: 12 }}>
@@ -71,9 +68,6 @@ export function CreatorLeaderboard() {
               <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 12 }}>{L('ทำโปรไฟล์ให้ครบเพื่อเข้าร่วมกระดานอันดับ', 'Finish your profile to join the leaderboard.')}</div>
             )}
             <AiScanButton className="w-full" label={L('อัปเดต AI Insights', 'Update AI Insights')} />
-            <p style={{ fontSize: 11, color: 'var(--cp-muted)', marginTop: 10, lineHeight: 1.5 }}>
-              {L('คะแนนคำนวณจากโปรไฟล์ การส่งงานก่อนกำหนด ผลงานที่ผ่านตั้งแต่รอบแรก และการส่งงานในช่วง 8 สัปดาห์ล่าสุด', 'Calculated from your profile, submitting before deadlines, first-review approvals and activity over the last 8 weeks.')}
-            </p>
           </div>
         </div>
 

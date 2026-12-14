@@ -118,22 +118,18 @@ export function CreatorEarnings() {
         <div className="earn-kpi">
           <div className="kpi-v2-label">{L('รายได้รวม', 'Total Earned')}</div>
           <div className="earn-kpi-val num">{balance ? baht(balance.earned) : '—'}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--green-dark)' }}>{baht(ytd)} {L('ปีนี้', 'this year')}</div>
         </div>
         <div className="earn-kpi g">
           <div className="kpi-v2-label">{L('พร้อมถอน', 'Available Now')}</div>
           <div className="earn-kpi-val num">{balance ? baht(balance.available) : '—'}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--green-dark)' }}>{L('ถอนผ่าน PromptPay', 'Withdraw via PromptPay')}</div>
         </div>
         <div className="earn-kpi a">
           <div className="kpi-v2-label">{L('รอปิดงาน', 'Pending')}</div>
           <div className="earn-kpi-val num">{balance ? baht(balance.pending) : '—'}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--amber)' }}>{L(`${portal.activeJobs.filter(job => job.fee > 0).length} งานที่ยังไม่ปิด`, `${portal.activeJobs.filter(job => job.fee > 0).length} jobs in progress`)}</div>
         </div>
         <div className="earn-kpi b">
           <div className="kpi-v2-label">{L('งานที่เสร็จแล้ว', 'Completed Jobs')}</div>
           <div className="earn-kpi-val num">{completed.length} {L('งาน', completed.length === 1 ? 'Job' : 'Jobs')}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--green-dark)' }}>+{completedThisMonth} {L('เดือนนี้', 'this month')}</div>
         </div>
       </div>
 

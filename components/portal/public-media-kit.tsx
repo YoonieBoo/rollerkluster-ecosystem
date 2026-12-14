@@ -15,7 +15,6 @@ export function PublicMediaKit({ kit }: { kit: MediaKit }) {
           <div className="brand-logo">RK</div>
           <div className="brand-text">
             <div className="brand-name">RollerKluster</div>
-            <div className="brand-sub">{L('มีเดียคิทครีเอเตอร์', 'Creator Media Kit')}</div>
           </div>
         </div>
         <div className="lang-pill">

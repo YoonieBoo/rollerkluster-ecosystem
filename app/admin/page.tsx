@@ -283,7 +283,6 @@ export default function GovernanceAdmin() {
           {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">{bt.apTitle}</h1>
-            <p className="text-muted-foreground mt-1">{bt.apSub}</p>
           </div>
 
           {/* Tabs */}

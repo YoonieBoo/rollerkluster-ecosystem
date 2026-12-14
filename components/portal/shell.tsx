@@ -148,7 +148,6 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
   const actionCount = portal.activeJobs.filter(job => job.state === 'draft_needed' || job.state === 'revision').length;
   const current = ALL_MENUS.find(menu => menu.id === page) ?? MENUS[0];
   const pageTitle = title ? L(title.th, title.en) : L(current.th, current.en);
-  const pageSub = L(current.subTh, current.subEn);
 
   const badgeFor = (id: PortalPage) => {
     if (id === 'invites' && inviteCount > 0) return <span className="nav-badge num">{inviteCount}</span>;
@@ -168,7 +167,6 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
                 <div className="brand-logo">RK</div>
                 <div className="brand-text">
                   <div className="brand-name">RollerKluster</div>
-                  <div className="brand-sub">Creator Portal</div>
                 </div>
               </Link>
               <button type="button" className="collapse-btn" onClick={toggleCollapsed} title={L('ย่อ/ขยายเมนู', 'Toggle Sidebar')}>
@@ -201,13 +199,10 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
                 <div className="brand-logo">RK</div>
                 <div className="brand-text">
                   <div className="brand-name">RollerKluster</div>
-                  <div className="brand-sub">Creator Portal</div>
                 </div>
               </Link>
               <div className="tb-left">
                 <div className="tb-title">{pageTitle}</div>
-                <span className="tb-sep">/</span>
-                <div className="tb-sub">{pageSub}</div>
               </div>
               <div className="tb-right">
                 <div className="lang-pill">
@@ -224,7 +219,6 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
             <main className="page-body">
               <div className="mob-page-head">
                 <div className="mob-page-title">{pageTitle}</div>
-                <div className="mob-page-sub">{pageSub}</div>
               </div>
               {children}
             </main>

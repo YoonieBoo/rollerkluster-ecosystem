@@ -53,7 +53,6 @@ export function KpiCard({ label, value, icon, trend, sub, onClick }: {
         <span className="kpi-v2-val num">{value}</span>
         {trend && <Trend {...trend} />}
       </div>
-      {sub && <div className="kpi-v2-sub">{sub}</div>}
     </div>
   );
 }
@@ -63,7 +62,6 @@ export function SectionHead({ title, sub, children }: { title: ReactNode; sub?: 
     <div className="section-head">
       <div>
         <div className="section-title">{title}</div>
-        {sub && <div className="section-sub">{sub}</div>}
       </div>
       {children}
     </div>
