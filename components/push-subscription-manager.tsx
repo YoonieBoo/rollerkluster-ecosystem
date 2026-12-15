@@ -155,7 +155,10 @@ function getBrowserContext(): BrowserContext {
 async function saveCreatorPushSubscription(currentUserId: string, publicKey: string) {
   if (!supabase) throw new Error('Supabase is not configured.');
 
-  const reg = await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.register('/sw.js');
+  // A freshly registered worker is still installing; subscribing before it
+  // is active fails with "no active Service Worker". Wait until it is ready.
+  const reg = await navigator.serviceWorker.ready;
   const existingSub = await reg.pushManager.getSubscription();
   const sub = existingSub ?? await reg.pushManager.subscribe({
     userVisibleOnly: true,
