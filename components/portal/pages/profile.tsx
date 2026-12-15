@@ -118,11 +118,8 @@ export function CreatorProfilePage() {
             insightAction={mode === 'creator' ? <AiScanButton small /> : null}
             extra={mode === 'creator' ? (
               <>
-                <div className="card">
-                  <SectionHead title={L('ช่องทางโซเชียลที่เชื่อมต่อ', 'Connected Social Channels')} sub={L('เชื่อมบัญชีเพื่อให้ยอดผู้ติดตาม วิว และไลก์อัปเดตอัตโนมัติ', 'Connect accounts so followers, views and likes update automatically')} />
-                  <SocialConnectionsCard />
-                  {sessionUser && <div style={{ marginTop: 14 }}><ConnectLineSection userId={sessionUser.id} /></div>}
-                </div>
+                <SocialConnectionsCard />
+                {sessionUser && <ConnectLineSection userId={sessionUser.id} />}
 
                 <div className="card" id="media-kit-link">
                   <SectionHead

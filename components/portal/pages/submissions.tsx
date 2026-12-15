@@ -124,9 +124,7 @@ export function CreatorSubmissions() {
         </div>
 
         <div className="home-right">
-          <div className="card">
-            <SectionHead title={L('ภาพรวมงาน', 'Work Overview')} />
-            <div className="kpi-v2-stack">
+          <div className="kpi-v2-stack">
               <KpiCard
                 label={L('กำลังดำเนินการ', 'In Progress')}
                 icon={<VideoIcon size={16} />}
@@ -139,7 +137,6 @@ export function CreatorSubmissions() {
                 value={baht(activeValue)}
                 sub={L('รวมทุกงานที่ยังไม่ปิด', 'Across all active jobs')}
               />
-            </div>
           </div>
 
           <div className="card">

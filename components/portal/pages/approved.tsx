@@ -230,7 +230,7 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
       )}
 
       {editing && (
-        <div style={{ border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 14, background: 'var(--bg)' }}>
+        <div style={{ padding: '4px 0', marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 10 }}>
             {L('กรอกตัวเลขจากหน้าสถิติของโพสต์ (เว้นว่างได้ถ้าไม่มี)', 'Copy the numbers from the post’s insights (leave blank if not shown).')}
           </div>
@@ -250,7 +250,7 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
         </div>
       )}
 
-      <div style={{ border: '1px solid var(--border)', borderRadius: 14, padding: 14 }}>
+      <div style={{ padding: '4px 0' }}>
         <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 8 }}>{L('ใบเสร็จค่าตอบแทน', 'Fee Receipt')}</div>
         {fee > 0 ? (
           <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>

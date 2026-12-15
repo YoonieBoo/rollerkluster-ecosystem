@@ -859,3 +859,22 @@
 .cp textarea.input { resize: vertical; font: inherit; }
 
 }
+/* Older panels shown inside the portal look like portal cards (one layer, no box-in-box). */
+.cp .panel { border-radius: 20px; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04); }
+
+/* One layer only: nothing inside a card or pop-up gets its own box. Lists
+   inside cards are separated by thin lines instead. */
+.cp .mini-stats-3, .cp .appr-stats { border: none; background: transparent; padding: 6px 0; }
+.cp .aud-card { border: none; background: transparent; padding: 0; }
+.cp .brief-box { border: none; background: transparent; padding: 0; }
+.cp .card .urgent-row, .cp .card .upd-item, .cp .card .inbox-item, .cp .modal-box .inbox-item {
+  border: none; border-radius: 0; background: transparent;
+  border-bottom: 1px solid var(--border); padding: 14px 0;
+}
+.cp .card .urgent-row:last-child, .cp .card .upd-item:last-child, .cp .card .inbox-item:last-child, .cp .modal-box .inbox-item:last-child { border-bottom: none; }
+.cp .card .upd-item:hover, .cp .modal-box .inbox-item:hover, .cp .card .inbox-item:hover { background: transparent; }
+.cp .inbox-item.unread { background: transparent; }
+.cp .inbox-item.unread .upd-brand::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); margin-right: 6px; vertical-align: middle; }
+.cp .card .urgent-list, .cp .card .upd-list, .cp .inbox-list { gap: 0; }
+.cp .card .cal-mob-empty, .cp .modal-box .cal-mob-empty { border: none; }
+.cp .fb-card { border: none; border-left: 3px solid var(--red); border-radius: 0; background: transparent; padding: 2px 0 2px 12px; }

@@ -283,7 +283,7 @@ function ReceiptModal({ row, withdrawals, onClose }: { row: Row | null; withdraw
         <div className="brief-box"><div className="l">{L('สถานะ', 'Status')}</div><div className="v"><Pill tone={row.status.tone} dot>{row.status.text}</Pill></div></div>
       </div>
       <div style={{ fontSize: 12.5, color: 'var(--text-2)', marginBottom: 12 }}>{row.sub}</div>
-      <div style={{ border: '1px solid var(--border)', borderRadius: 14, padding: 14, display: 'grid', gap: 6, fontSize: 13 }}>
+      <div style={{ padding: '4px 0', display: 'grid', gap: 6, fontSize: 13 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{withdrawal ? L('ยอดถอน', 'Withdrawal amount') : L('ค่าตอบแทน', 'Fee')}</span><strong className="num">{baht(gross)}</strong></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--cp-muted)' }}><span>{L('หัก ณ ที่จ่าย 3%', 'Withholding tax 3%')}</span><span className="num">−{baht(tax)}</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 6 }}><span>{L('รับสุทธิ', 'Net')}</span><strong className="num" style={{ color: 'var(--green-dark)' }}>{baht(net)}</strong></div>
@@ -345,7 +345,7 @@ function WithdrawModal({ available, onClose }: { available: number; onClose: () 
         <label htmlFor="wd-name">{L('ชื่อบัญชี', 'Account holder name')}</label>
         <input id="wd-name" className="input" autoComplete="name" value={name} onChange={event => setName(event.target.value)} />
       </div>
-      <div style={{ border: '1px solid var(--border)', borderRadius: 14, padding: 12, display: 'grid', gap: 5, fontSize: 13, marginBottom: 14 }}>
+      <div style={{ padding: '4px 0', display: 'grid', gap: 5, fontSize: 13, marginBottom: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{L('ยอดถอน', 'Amount')}</span><span className="num">{baht(valid ? value : 0)}</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--cp-muted)' }}><span>{L('หัก ณ ที่จ่าย 3%', 'Withholding tax 3%')}</span><span className="num">−{baht(withholdingTax)}</span></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}><span>{L('ได้รับสุทธิ', 'You receive')}</span><span className="num" style={{ color: 'var(--green-dark)' }}>{baht(net)}</span></div>

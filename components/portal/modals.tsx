@@ -65,7 +65,7 @@ export function BriefDetails({ campaign, fee }: { campaign: Campaign; fee?: numb
       )}
       {campaign.cta && <p style={{ fontSize: 12.5, marginBottom: 12 }}><strong>CTA:</strong> {campaign.cta}</p>}
       {hashtags && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 14px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 14px', marginBottom: 14, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand)' }}>{hashtags}</span>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => void copy()}><CopyIcon /> {L('คัดลอกแฮชแท็ก', 'Copy Hashtags')}</button>
         </div>
