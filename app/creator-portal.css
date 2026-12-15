@@ -1001,3 +1001,59 @@
 .cp .appr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px 0; }
 .cp .appr-head-brand { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cp-muted); }
 .cp .appr-head-title { font-size: 14.5px; font-weight: 800; line-height: 1.3; margin-top: 2px; }
+
+/* Submissions table (team mockup, Dec 2026). Grid rows so it can stack on phones. */
+.cp .subt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--cp-radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+.cp .subt-head, .cp .subt-row {
+  display: grid; align-items: center; gap: 20px;
+  grid-template-columns: minmax(170px, 1.35fr) minmax(170px, 1.15fr) minmax(130px, 0.9fr) minmax(170px, 1fr) auto;
+  padding: 0 22px;
+}
+.cp .subt-head {
+  height: 44px; background: var(--bg); border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cp-muted);
+}
+.cp .subt-row { min-height: 76px; padding-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.cp .subt-row:last-child { border-bottom: none; }
+.cp .subt-cell { min-width: 0; }
+.cp .subt-title { font-size: 14.5px; font-weight: 800; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .subt-desc { font-size: 12.5px; color: var(--cp-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .subt-brand { display: flex; align-items: center; gap: 12px; }
+.cp .subt-brand .brand-sq { width: 36px; height: 36px; border-radius: 10px; font-size: 12px; border: none; background: var(--surface-2); }
+.cp .subt-brand-name { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .subt-brand-sub { font-size: 12px; color: var(--cp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .subt-platform { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.cp .subt-due { font-size: 12.5px; color: var(--text-2); }
+.cp .subt-due strong { color: var(--text); font-weight: 700; }
+.cp .subt-status { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cp .subt-progress { display: flex; align-items: center; gap: 10px; }
+.cp .subt-bar { display: grid; grid-template-columns: repeat(4, 28px); gap: 4px; }
+.cp .subt-seg { height: 5px; border-radius: 999px; background: var(--border); }
+.cp .subt-seg.done { background: var(--green-dark); }
+.cp .subt-seg.current { background: var(--brand); }
+.cp .subt-count { font-size: 11.5px; font-weight: 600; color: var(--cp-muted); }
+.cp .subt-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cp .subt-actions .btn { height: 36px; padding: 0 14px; }
+.cp .subt-empty { padding: 36px; text-align: center; color: var(--cp-muted); font-size: 13px; }
+
+@media (max-width: 1180px) {
+  .cp .subt-head { display: none; }
+  .cp .subt-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; padding: 18px; }
+  .cp .subt-campaign { grid-column: 1 / -1; }
+  .cp .subt-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .cp .subt-actions .btn { flex: 1; }
+}
+@media (max-width: 600px) {
+  .cp .subt-row { grid-template-columns: minmax(0, 1fr); }
+  .cp .subt-title, .cp .subt-desc { white-space: normal; }
+}
+/* Same fixed action column in header and rows, so every column lines up. */
+.cp .subt-head, .cp .subt-row {
+  grid-template-columns: minmax(170px, 1.35fr) minmax(170px, 1.15fr) minmax(130px, 0.9fr) minmax(170px, 1fr) 270px;
+}
+@media (max-width: 1180px) {
+  .cp .subt-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .cp .subt-row { grid-template-columns: minmax(0, 1fr); }
+}
