@@ -177,19 +177,21 @@ export function CreatorHome() {
         <div className="home-left">
           <div className="card">
             <SectionHead
-              title={`${L('ตารางปฏิทินงาน', 'Work Schedule')} • ${MONTHS[lang][m]} ${y}`}
+              title={L('ตารางปฏิทินงาน', 'Work Schedule')}
               sub={L('คลิกที่แถบงานเพื่อเปิดดูบรีฟหรือส่งงานได้ทันที', 'Click any schedule bar to open the job details')}
             >
               <div className="cal-controls">
                 {!isCurrentMonth && (
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setCal({ y: today.getFullYear(), m: today.getMonth() })}>{L('เดือนนี้', 'Today')}</button>
+                  <button type="button" className="cal-today" onClick={() => setCal({ y: today.getFullYear(), m: today.getMonth() })}>{L('วันนี้', 'Today')}</button>
                 )}
-                <div className="cal-nav-group">
-                  <button type="button" className="cal-nav-btn" onClick={() => shiftMonth(-1)} aria-label={L('เดือนก่อนหน้า', 'Previous Month')}>‹</button>
-                  <select className="cal-month-select" value={m} onChange={event => setCal({ y, m: Number(event.target.value) })} aria-label={L('เลือกเดือน', 'Select Month')}>
-                    {MONTHS[lang].map((name, index) => <option key={name} value={index}>{name} {y}</option>)}
-                  </select>
-                  <button type="button" className="cal-nav-btn" onClick={() => shiftMonth(1)} aria-label={L('เดือนถัดไป', 'Next Month')}>›</button>
+                <div className="cal-switch">
+                  <button type="button" onClick={() => shiftMonth(-1)} aria-label={L('เดือนก่อนหน้า', 'Previous month')}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <span className="cal-switch-label" aria-live="polite">{MONTHS[lang][m]} {lang === 'th' ? y + 543 : y}</span>
+                  <button type="button" onClick={() => shiftMonth(1)} aria-label={L('เดือนถัดไป', 'Next month')}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
                 </div>
               </div>
             </SectionHead>
