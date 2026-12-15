@@ -10,7 +10,7 @@ import { Pill, SectionHead, TierPill, compactNumber, cx, initialsOf } from './ui
 const GRADIENTS = [
   'linear-gradient(160deg,#2563eb,#1e3a8a)',
   'linear-gradient(160deg,#c2410c,#7c2d12)',
-  'linear-gradient(160deg,#7c3aed,#4c1d95)',
+  'linear-gradient(160deg,#C377E4,#6B2A8A)',
   'linear-gradient(160deg,#ca8a04,#713f12)',
   'linear-gradient(160deg,#db2777,#831843)',
   'linear-gradient(160deg,#059669,#064e3b)',
