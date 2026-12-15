@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLanguage, useL } from '@/lib/language-context';
 import { usePortal } from '@/lib/portal/use-portal';
-import { useLeaderboard } from '@/lib/portal/queries';
+import { useLeaderboard, useMediaKit } from '@/lib/portal/queries';
 import { splitTax } from '@/lib/portal/tax';
 import type { Submission } from '@/lib/mock-data';
 import { ConnectAccountsPrompt } from '@/components/connect-accounts-prompt';
@@ -29,6 +29,9 @@ export function CreatorApproved() {
   const { lang } = useLanguage();
   const portal = usePortal();
   const { data: board } = useLeaderboard();
+  // Player links / covers come with the media kit (same as the Profile portfolio).
+  const { data: kitData } = useMediaKit();
+  const mediaById = new Map((kitData?.kit?.posts ?? []).map(post => [post.id, post]));
   const [platform, setPlatform] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -95,18 +98,46 @@ export function CreatorApproved() {
       <div className="appr-grid">
         {list.map(item => {
           const campaign = portal.campaignById.get(item.campaignId);
+          const media = mediaById.get(item.id);
           return (
             <div key={item.id} className="appr-card">
-              <div className="appr-cover" style={{ background: PLATFORM_GRADIENT[item.platform ?? ''] ?? FALLBACK_GRADIENT }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="pill" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>{item.platform ?? L('โพสต์', 'Post')}</span>
-                  <span className="pill" style={{ background: '#dcfce7', color: '#15803d' }}>{L('อนุมัติแล้ว', 'Approved')}</span>
+              {media?.inlinePlayer && media.embedUrl ? (
+                <>
+                  <iframe
+                    src={media.embedUrl}
+                    title={`${campaign?.brand ?? ''} — ${campaign?.title ?? item.title}`}
+                    loading="lazy"
+                    className="appr-player"
+                    allow="encrypted-media; fullscreen; picture-in-picture"
+                    allowFullScreen
+                  />
+                  <div className="appr-head">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="appr-head-brand">{campaign?.brand ?? ''}</div>
+                      <div className="appr-head-title">{campaign?.title ?? item.title}</div>
+                    </div>
+                    <span className="pill" style={{ background: '#dcfce7', color: '#15803d', flexShrink: 0 }}>{L('อนุมัติแล้ว', 'Approved')}</span>
+                  </div>
+                </>
+              ) : (
+                <div
+                  className="appr-cover"
+                  style={{
+                    background: media?.cover
+                      ? `linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.65)), url("${media.cover}") center / cover no-repeat`
+                      : PLATFORM_GRADIENT[item.platform ?? ''] ?? FALLBACK_GRADIENT,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="pill" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>{item.platform ?? L('โพสต์', 'Post')}</span>
+                    <span className="pill" style={{ background: '#dcfce7', color: '#15803d' }}>{L('อนุมัติแล้ว', 'Approved')}</span>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11, opacity: 0.85, fontWeight: 700 }}>{campaign?.brand ?? ''}</div>
+                    <div style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.3 }}>{campaign?.title ?? item.title}</div>
+                  </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: 11, opacity: 0.85, fontWeight: 700 }}>{campaign?.brand ?? ''}</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.3 }}>{campaign?.title ?? item.title}</div>
-                </div>
-              </div>
+              )}
               <div className="appr-body">
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--cp-muted)' }}>
                   <span>{L('ปิดงานเมื่อ', 'Closed')}: {formatDay(item.approvedAt ?? item.reviewedAt, lang)}</span>
