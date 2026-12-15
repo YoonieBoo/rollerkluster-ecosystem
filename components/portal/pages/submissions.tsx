@@ -7,7 +7,7 @@ import { useMessageThreads } from '@/lib/portal/queries';
 import { CreatorShell } from '../shell';
 import { JobModal, MessagesModal, jobStatusPill } from '../modals';
 import { MessageIcon } from '../icons';
-import { cx, formatDay, initialsOf } from '../ui';
+import { cx, formatDay } from '../ui';
 
 type Filter = 'all' | 'todo' | 'review' | 'done';
 
@@ -86,7 +86,6 @@ export function CreatorSubmissions() {
               </div>
 
               <div className="subt-cell subt-brand">
-                <div className="brand-sq">{initialsOf(job.campaign.brand)}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="subt-brand-name">{job.campaign.brand}</div>
                 </div>
