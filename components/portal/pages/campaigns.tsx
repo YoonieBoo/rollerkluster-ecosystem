@@ -7,7 +7,7 @@ import type { Campaign, Engagement } from '@/lib/mock-data';
 import { CreatorShell } from '../shell';
 import { BriefDetails } from '../modals';
 import { CheckIcon, SearchIcon } from '../icons';
-import { Modal, Notice, baht, cx, formatDay, initialsOf, useToast } from '../ui';
+import { Modal, Notice, baht, cx, formatDay, useToast } from '../ui';
 
 type Tab = 'open' | 'pending';
 type Sort = 'due_soon' | 'due_late' | 'newest' | 'fee';
@@ -136,7 +136,6 @@ export function CreatorCampaigns() {
           return (
             <div key={campaign.id} className="cmp-card">
               <div className="cmp-head">
-                <div className="brand-sq">{initialsOf(campaign.brand)}</div>
                 <div className="cmp-brand">
                   <span>{campaign.brand}</span>
                   <span className="cmp-verified" title={L('แบรนด์ยืนยันตัวตน', 'Verified brand')}><CheckIcon size={11} /></span>

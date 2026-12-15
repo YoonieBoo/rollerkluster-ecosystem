@@ -957,3 +957,12 @@
 .cp .cmp-desc { min-height: calc(13.5px * 1.6 * 2); margin-bottom: 22px; }
 .cp .cmp-card .cmp-foot { margin-top: auto; }
 .cp .cmp-select select { max-width: 190px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+
+/* Campaign card header without the initials square: brand name, tick and due
+   date share one text line (same line height), so they stay level. */
+.cp .cmp-head { min-height: 40px; align-items: flex-start; gap: 10px; }
+.cp .cmp-brand { padding-top: 0; font-size: 15px; line-height: 20px; }
+.cp .cmp-brand > span:first-child { line-height: 20px; }
+.cp .cmp-verified { margin-top: 0; }
+.cp .cmp-due { padding-top: 0; line-height: 20px; }
+.cp .cmp-name { margin-top: 14px; }
