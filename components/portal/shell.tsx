@@ -118,7 +118,11 @@ function useSeen() {
   return { seen, markSeen };
 }
 
-export function CreatorShell({ page, children, title }: { page: PortalPage; children: ReactNode; title?: { th: string; en: string } }) {
+/**
+ * `headerTitle={false}`: the page shows its own large heading, so the top bar
+ * leaves the title out (no duplicate).
+ */
+export function CreatorShell({ page, children, title, headerTitle = true }: { page: PortalPage; children: ReactNode; title?: { th: string; en: string }; headerTitle?: boolean }) {
   const L = useL();
   const { lang, setLang } = useLanguage();
   const { signOut } = useUiStore();
@@ -202,7 +206,7 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
                 </div>
               </Link>
               <div className="tb-left">
-                <div className="tb-title">{pageTitle}</div>
+                {headerTitle && <div className="tb-title">{pageTitle}</div>}
               </div>
               <div className="tb-right">
                 <div className="lang-pill">
@@ -217,9 +221,11 @@ export function CreatorShell({ page, children, title }: { page: PortalPage; chil
               </div>
             </header>
             <main className="page-body">
-              <div className="mob-page-head">
-                <div className="mob-page-title">{pageTitle}</div>
-              </div>
+              {headerTitle && (
+                <div className="mob-page-head">
+                  <div className="mob-page-title">{pageTitle}</div>
+                </div>
+              )}
               {children}
             </main>
           </div>
