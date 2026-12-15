@@ -989,3 +989,9 @@
 .cp .cal-today:hover { background: var(--surface-2); color: var(--text); }
 .cp .brand-logo-img { width: 36px; height: 36px; display: block; flex-shrink: 0; }
 .cp .mob-brand .brand-logo-img { width: 30px; height: 30px; }
+
+/* Tier badge (original RankBadge) sizing inside the portal */
+.cp .cp-tier { font-size: 13px; font-weight: 700; padding: 4px 12px 4px 8px; gap: 6px; white-space: nowrap; }
+.cp .tb-right .cp-tier { height: 36px; }
+@media (max-width: 820px) { .cp .tb-right .cp-tier { display: none; } }
+@media (max-width: 600px) { .cp .pod-card .cp-tier { font-size: 10px; padding: 2px 7px 2px 4px; } }

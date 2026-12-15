@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CheckIcon, CloseIcon } from './icons';
+import { RankBadge } from '@/components/rank-badge';
 
 export function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(' ');
@@ -19,10 +20,9 @@ export function Pill({ tone = 'gray', dot = false, children, className }: { tone
   );
 }
 
-export function TierPill({ tier }: { tier: string }) {
-  return (
-    <span className="tier-pill"><span className="tier-dot" />{tier}</span>
-  );
+/** Tier badge from the original design: shield icon + colour per tier family. */
+export function TierPill({ tier, className }: { tier: string; className?: string }) {
+  return <RankBadge rank={tier} className={cx('cp-tier', className)} />;
 }
 
 export function Trend({ value, tone }: { value: string; tone: 'up' | 'down' | 'flat' }) {

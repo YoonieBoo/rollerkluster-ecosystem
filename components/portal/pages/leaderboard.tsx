@@ -105,7 +105,7 @@ export function CreatorLeaderboard() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                  <Pill tone="gray">{entry.tier}</Pill>
+                  <TierPill tier={entry.tier} />
                   <span className="lb-score num">{entry.score}</span>
                 </div>
               </div>
@@ -145,7 +145,7 @@ function PodiumCard({ entry, position, isMe }: { entry: LeaderboardEntry; positi
       <div className="pod-avatar">{initialsOf(entry.name)}</div>
       <div className="pod-name">{entry.name}{isMe ? ` (${L('คุณ', 'You')})` : ''}</div>
       <div className="pod-uni">{entry.university ?? ''}</div>
-      {position === 1 ? <TierPill tier={entry.tier} /> : <Pill tone="gray">{entry.tier}</Pill>}
+      <TierPill tier={entry.tier} />
       <div className="pod-score num" style={position === 1 ? { color: 'var(--brand)' } : undefined}>{entry.score} pts</div>
     </div>
   );
