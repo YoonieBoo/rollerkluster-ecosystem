@@ -85,8 +85,8 @@ export function Sidebar() {
         )}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white shadow-sm">
-            <img src="/logo%20pic.PNG" alt="RollerKluster" className="size-full object-cover" />
+          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px]">
+            <img src="/brand/rk-icon-128.png" alt="RollerKluster" className="size-full object-cover" />
           </div>
           <div className={cn('min-w-0 transition-opacity', collapsed && 'pointer-events-none opacity-0')}>
             <h1 className="truncate text-[14px] font-semibold leading-tight text-sidebar-foreground">RollerKluster</h1>

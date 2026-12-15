@@ -987,3 +987,5 @@
   background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text-2);
 }
 .cp .cal-today:hover { background: var(--surface-2); color: var(--text); }
+.cp .brand-logo-img { width: 36px; height: 36px; display: block; flex-shrink: 0; }
+.cp .mob-brand .brand-logo-img { width: 30px; height: 30px; }

@@ -19,17 +19,15 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      {
-        url: '/logo%20pic.PNG',
-        type: 'image/png',
-      },
+      { url: '/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/brand/favicon-48.png', sizes: '48x48', type: 'image/png' },
     ],
-    apple: '/logo%20pic.PNG',
+    apple: '/brand/apple-touch-icon.png',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#bf6be8',
+  themeColor: '#7457E6',
 }
 
 export default function RootLayout({

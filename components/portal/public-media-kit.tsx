@@ -12,7 +12,7 @@ export function PublicMediaKit({ kit }: { kit: MediaKit }) {
     <div className="cp">
       <header className="topbar" style={{ position: 'sticky' }}>
         <div className="brand-mark">
-          <div className="brand-logo">RK</div>
+          <img className="brand-logo-img" src="/brand/rk-icon-128.png" alt="RollerKluster" width={36} height={36} />
           <div className="brand-text">
             <div className="brand-name">RollerKluster</div>
           </div>

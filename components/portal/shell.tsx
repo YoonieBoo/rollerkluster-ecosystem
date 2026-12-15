@@ -168,7 +168,7 @@ export function CreatorShell({ page, children, title, headerTitle = true }: { pa
           <aside className={cx('sidebar', collapsed && 'collapsed')}>
             <div className="sb-top">
               <Link href="/dashboard" className="brand-mark">
-                <div className="brand-logo">RK</div>
+                <img className="brand-logo-img" src="/brand/rk-icon-128.png" alt="RollerKluster" width={36} height={36} />
                 <div className="brand-text">
                   <div className="brand-name">RollerKluster</div>
                 </div>
@@ -200,7 +200,7 @@ export function CreatorShell({ page, children, title, headerTitle = true }: { pa
           <div className="main-wrap">
             <header className="topbar">
               <Link href="/dashboard" className="mob-brand">
-                <div className="brand-logo">RK</div>
+                <img className="brand-logo-img" src="/brand/rk-icon-128.png" alt="RollerKluster" width={36} height={36} />
                 <div className="brand-text">
                   <div className="brand-name">RollerKluster</div>
                 </div>

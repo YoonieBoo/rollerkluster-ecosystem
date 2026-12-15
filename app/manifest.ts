@@ -9,18 +9,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     background_color: '#ffffff',
-    theme_color: '#bf6be8',
+    theme_color: '#7457E6',
     icons: [
-      {
-        src: '/apple-icon.png',
-        sizes: '180x180',
-        type: 'image/png',
-      },
-      {
-        src: '/logo%20pic.PNG',
-        sizes: '512x512',
-        type: 'image/png',
-      },
+      { src: '/brand/rk-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/brand/rk-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/brand/rk-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/brand/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   };
 }

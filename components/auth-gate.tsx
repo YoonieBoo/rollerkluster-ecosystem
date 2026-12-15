@@ -368,7 +368,7 @@ function AuthVisualPanel() {
 function AuthFormBrand() {
   return (
     <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-      <span className="flex size-6 items-center justify-center rounded-md bg-primary text-[10px] text-white">RK</span>
+      <img src="/brand/rk-icon-128.png" alt="" width={24} height={24} className="size-6" />
       RollerKluster
     </div>
   );
