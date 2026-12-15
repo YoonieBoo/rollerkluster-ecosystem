@@ -30,7 +30,7 @@ export function BriefDetails({ campaign, fee }: { campaign: Campaign; fee?: numb
   };
   return (
     <div>
-      <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 12 }}>{campaign.description}</p>
+      {campaign.briefReady !== false && <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 12 }}>{campaign.description}</p>}
       {campaign.briefReady === false && (
         <Notice tone="info">{L('แบรนด์ยังเขียนบรีฟไม่เสร็จ รายละเอียดจะขึ้นที่นี่เมื่อพร้อม', 'The brand is still finishing this brief. Details will appear here when it is ready.')}</Notice>
       )}

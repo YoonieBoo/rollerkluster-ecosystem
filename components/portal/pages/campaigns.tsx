@@ -75,7 +75,15 @@ export function CreatorCampaigns() {
       setBusy(null);
     }
   };
-  const requestJoin = (campaign: Campaign) => run(campaign.id, () => portal.requestToJoinCampaign(campaign.id), L('ส่งคำขอเข้าร่วมแล้ว', 'Join request sent'));
+  // Without a published brief the action reads "Request Brief": it sends the
+  // same join request, so the brand knows the creator is interested.
+  const requestJoin = (campaign: Campaign) => run(
+    campaign.id,
+    () => portal.requestToJoinCampaign(campaign.id),
+    campaign.briefReady === false
+      ? L('ส่งคำขอแล้ว แบรนด์จะแชร์บรีฟเมื่อพร้อม', 'Request sent — the brand will share the brief when it is ready')
+      : L('ส่งคำขอเข้าร่วมแล้ว', 'Join request sent'),
+  );
   const withdraw = (engagement: Engagement) => run(engagement.id, () => portal.updateEngagementStatus(engagement.id, 'declined'), L('ยกเลิกคำขอแล้ว', 'Request withdrawn'));
 
   const switchTab = (next: Tab) => {
@@ -158,19 +166,9 @@ export function CreatorCampaigns() {
                   </div>
                   <div className="cmp-fee">{campaign.budget ? baht(campaign.budget) : L('ค่าตอบแทนตามตกลง', 'Fee on agreement')}</div>
                 </div>
-                {isPending ? (
-                  <button type="button" className="btn btn-outline cmp-btn" disabled={busy !== null} onClick={() => engagement && void withdraw(engagement)}>
-                    {busy === engagement?.id ? L('กำลังยกเลิก…', 'Withdrawing…') : L('ยกเลิกคำขอ', 'Withdraw')}
-                  </button>
-                ) : ready ? (
-                  <button type="button" className="btn btn-dark cmp-btn" onClick={() => { setError(''); setSelectedId(campaign.id); }}>
-                    {L('ดูบรีฟ', 'View Brief')}
-                  </button>
-                ) : (
-                  <button type="button" className="btn btn-dark cmp-btn" disabled={busy !== null} onClick={() => void requestJoin(campaign)}>
-                    {busy === campaign.id ? L('กำลังส่ง…', 'Sending…') : L('ขอเข้าร่วม', 'Request to Join')}
-                  </button>
-                )}
+                <button type="button" className="btn btn-dark cmp-btn" onClick={() => { setError(''); setSelectedId(campaign.id); }}>
+                  {L('ดูรายละเอียด', 'View Details')}
+                </button>
               </div>
             </div>
           );
@@ -205,7 +203,9 @@ export function CreatorCampaigns() {
                 <button type="button" className="btn btn-outline" disabled={busy !== null} onClick={() => void withdraw(selectedEngagement)}>{L('ยกเลิกคำขอ', 'Withdraw Request')}</button>
               ) : !selectedEngagement || selectedEngagement.status === 'declined' ? (
                 <button type="button" className="btn btn-dark" disabled={busy !== null} onClick={() => void requestJoin(selected)}>
-                  {busy === selected.id ? L('กำลังส่ง…', 'Sending…') : L('ขอเข้าร่วม', 'Request to Join')}
+                  {busy === selected.id
+                    ? L('กำลังส่ง…', 'Sending…')
+                    : selected.briefReady === false ? L('ขอรับบรีฟ', 'Request Brief') : L('ขอเข้าร่วม', 'Request to Join')}
                 </button>
               ) : null}
             </div>
