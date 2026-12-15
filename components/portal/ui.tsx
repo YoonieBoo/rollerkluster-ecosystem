@@ -172,7 +172,8 @@ export function useToast() {
 }
 
 export function initialsOf(name: string) {
-  const parts = name.replace(/[()]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  // Words only (letters/digits, any script), so 'Abac / AU' gives 'AA', not 'A/'.
+  const parts = name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'RK';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();

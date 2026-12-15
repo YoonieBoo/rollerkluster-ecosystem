@@ -939,3 +939,21 @@
 .cp .cmp-name { margin-top: 18px; }
 .cp .cmp-flag + .cmp-name { margin-top: 0; }
 .cp .cmp-flag { min-height: 0; }
+
+/* Campaign cards: fixed slots so every card lines up (Dec 2026 fix). */
+.cp .cmp-head { min-height: 44px; align-items: flex-start; }
+.cp .cmp-head .brand-sq { margin-top: 2px; }
+.cp .cmp-brand { align-items: flex-start; padding-top: 2px; }
+.cp .cmp-brand > span:first-child {
+  white-space: normal; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cp .cmp-verified { margin-top: 1px; }
+.cp .cmp-due { padding-top: 3px; }
+.cp .cmp-name {
+  margin-top: 18px; min-height: calc(17px * 1.3 * 2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cp .cmp-desc { min-height: calc(13.5px * 1.6 * 2); margin-bottom: 22px; }
+.cp .cmp-card .cmp-foot { margin-top: auto; }
+.cp .cmp-select select { max-width: 190px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
