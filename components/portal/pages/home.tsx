@@ -10,7 +10,7 @@ import { CreatorShell } from '../shell';
 import { AiScanButton } from '../ai-scan';
 import { JobModal, MessagesModal, jobStatusPill } from '../modals';
 import { EarningsIcon, InviteIcon, RankIcon, SubmissionIcon } from '../icons';
-import { Empty, KpiCard, Pill, SectionHead, TierPill, baht, compactNumber, cx, formatDay, initialsOf } from '../ui';
+import { Empty, KpiCard, Pill, SectionHead, baht, compactNumber, cx, formatDay, initialsOf } from '../ui';
 
 type CalEvent = { key: string; date: string; label: string; color: 'blue' | 'green' | 'pink' | 'purple' | 'amber'; onClick: () => void };
 
@@ -279,7 +279,6 @@ export function CreatorHome() {
               <div className="avatar" style={{ width: 46, height: 46, fontSize: 15 }}>{initialsOf(portal.displayName)}</div>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 800 }}>{L(`สวัสดี, ${firstName}`, `Hello, ${firstName}`)}</div>
-                <div style={{ marginTop: 4 }}><TierPill tier={portal.tier} /></div>
               </div>
             </div>
             {nextTier ? (
