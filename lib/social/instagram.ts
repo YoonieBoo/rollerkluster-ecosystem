@@ -237,3 +237,18 @@ export async function instagramAudience(accessToken: string, instagramId: string
   if (cities.length === 0 && ages.length === 0 && genders.length === 0) return null;
   return { cities, ages, genders };
 }
+
+/** Cover image for one of the connected account's posts (video thumbnail, or the image itself). */
+export async function instagramMediaCover(accessToken: string, mediaId: string): Promise<string | null> {
+  try {
+    const json = await readJson(await fetch(graph(`/${mediaId}?${new URLSearchParams({
+      fields: 'media_type,media_url,thumbnail_url',
+      access_token: accessToken,
+    }).toString()}`), { signal: AbortSignal.timeout(5000) }));
+    const thumbnail = typeof json.thumbnail_url === 'string' ? json.thumbnail_url : null;
+    const media = typeof json.media_url === 'string' && json.media_type !== 'VIDEO' ? json.media_url : null;
+    return thumbnail ?? media;
+  } catch {
+    return null;
+  }
+}

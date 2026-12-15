@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { decryptToken } from '@/lib/social/crypto';
+import { postMedia } from './post-media';
 
 // Server-only. Public media kit data: only what a creator would show a brand
 // (never email, phone, LINE or payout details).
@@ -27,6 +29,12 @@ export type MediaKitPost = {
   likes: number;
   engagementRate: number | null;
   approvedAt: string | null;
+  /** Real cover image (expires; fetched fresh). */
+  cover: string | null;
+  /** Official TikTok / Instagram player for playing it in the page. */
+  embedUrl: string | null;
+  /** Show the player right in the card (TikTok) instead of a cover. */
+  inlinePlayer: boolean;
 };
 
 export type MediaKit = {
@@ -64,7 +72,7 @@ export async function loadMediaKit(db: SupabaseClient, creatorId: string): Promi
       .eq('user_id', creatorId)
       .maybeSingle(),
     db.from('submissions')
-      .select('id, campaign_id, platform, content_url, submission_link, content_type, views, likes, engagement_rate, status, approved_at')
+      .select('id, campaign_id, platform, content_url, submission_link, content_type, views, likes, engagement_rate, status, approved_at, external_media_id, metrics_source')
       .eq('creator_ref', creatorId)
       .eq('status', 'approved')
       .order('approved_at', { ascending: false })
@@ -73,7 +81,7 @@ export async function loadMediaKit(db: SupabaseClient, creatorId: string): Promi
       .select('persona_title, persona_text, locations_title, locations_text, keywords, strengths, audience_source')
       .eq('creator_id', creatorId)
       .maybeSingle(),
-    db.from('social_connections').select('platform, username, follower_count').eq('creator_id', creatorId),
+    db.from('social_connections').select('platform, username, follower_count, access_token_enc').eq('creator_id', creatorId),
   ]);
   if (!profile) return null;
 
@@ -102,7 +110,21 @@ export async function loadMediaKit(db: SupabaseClient, creatorId: string): Promi
     add(connection.platform === 'tiktok' ? 'TikTok' : 'Instagram', connection.username ? `@${connection.username}` : '', connection.follower_count as number | null);
   }
 
-  const posts: MediaKitPost[] = (submissions ?? []).map(row => {
+  const instagramRow = (connections ?? []).find(row => row.platform === 'instagram');
+  let instagramToken: string | null = null;
+  try {
+    instagramToken = instagramRow?.access_token_enc ? decryptToken(instagramRow.access_token_enc as string) : null;
+  } catch {
+    instagramToken = null;
+  }
+  const media = await Promise.all((submissions ?? []).map(row => {
+    const url = (row.content_url as string | null) || (row.submission_link as string | null) || '';
+    const mediaId = row.metrics_source === 'instagram' ? (row.external_media_id as string | null) : null;
+    return postMedia(url, (row.platform as string | null) ?? '', instagramToken ? { token: instagramToken, mediaId } : undefined)
+      .catch(() => ({ cover: null, embedUrl: null, inlinePlayer: false }));
+  }));
+
+  const posts: MediaKitPost[] = (submissions ?? []).map((row, index) => {
     const campaign = campaignById.get(row.campaign_id as string);
     return {
       id: row.id as string,
@@ -114,6 +136,9 @@ export async function loadMediaKit(db: SupabaseClient, creatorId: string): Promi
       likes: Number(row.likes ?? 0),
       engagementRate: typeof row.engagement_rate === 'number' ? row.engagement_rate : null,
       approvedAt: row.approved_at as string | null,
+      cover: media[index]?.cover ?? null,
+      embedUrl: media[index]?.embedUrl ?? null,
+      inlinePlayer: media[index]?.inlinePlayer ?? false,
     };
   });
   const withViews = posts.filter(post => post.views > 0);

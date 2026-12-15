@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useL } from '@/lib/language-context';
-import type { MediaKit } from '@/lib/portal/media-kit';
+import type { MediaKit, MediaKitPost } from '@/lib/portal/media-kit';
 import { PlayIcon } from './icons';
-import { Pill, SectionHead, TierPill, compactNumber, cx, initialsOf } from './ui';
+import { Modal, Pill, SectionHead, TierPill, compactNumber, cx, initialsOf } from './ui';
 
 const GRADIENTS = [
   'linear-gradient(160deg,#2563eb,#1e3a8a)',
@@ -62,6 +62,7 @@ export function MediaKitSummary({ kit, actions, avatarUrl, avatarAction }: { kit
 export function MediaKitBody({ kit, insightAction, extra }: { kit: MediaKit; insightAction?: ReactNode; extra?: ReactNode }) {
   const L = useL();
   const [sort, setSort] = useState<Sort>('latest');
+  const [playing, setPlaying] = useState<MediaKitPost | null>(null);
   const posts = [...kit.posts].sort((a, b) => {
     if (sort === 'popular') return b.views - a.views;
     const at = (value: string | null) => (value ? new Date(value).getTime() : 0);
@@ -107,10 +108,38 @@ export function MediaKitBody({ kit, insightAction, extra }: { kit: MediaKit; ins
                   </div>
                 </>
               );
+              // Real cover behind a dark fade so the text stays readable; the
+              // colour gradient is only the fallback when no cover is available.
+              const background = post.cover
+                ? `linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.75) 100%), url("${post.cover}") center / cover no-repeat, ${GRADIENTS[index % GRADIENTS.length]}`
+                : GRADIENTS[index % GRADIENTS.length];
+              if (post.embedUrl && post.inlinePlayer) {
+                return (
+                  <div key={post.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                    <iframe
+                      src={post.embedUrl}
+                      title={`${post.brand} — ${post.title}`}
+                      loading="lazy"
+                      className="vid-card"
+                      style={{ padding: 0, border: 0, background: '#000', width: '100%', aspectRatio: '9 / 16' }}
+                      allow="encrypted-media; fullscreen; picture-in-picture"
+                      allowFullScreen
+                    />
+                    <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--cp-muted)' }}>{post.brand}</div>
+                    <div style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.3 }}>{post.title}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--cp-muted)' }} className="num">{compactNumber(post.views)} {L('วิว', 'views')} • {compactNumber(post.likes)} {L('ไลก์', 'likes')}</div>
+                  </div>
+                );
+              }
+              if (post.embedUrl) {
+                return (
+                  <button key={post.id} type="button" className="vid-card" style={{ background, textAlign: 'left' }} onClick={() => setPlaying(post)}>{card}</button>
+                );
+              }
               return post.url ? (
-                <a key={post.id} href={post.url} target="_blank" rel="noreferrer" className="vid-card" style={{ background: GRADIENTS[index % GRADIENTS.length] }}>{card}</a>
+                <a key={post.id} href={post.url} target="_blank" rel="noreferrer" className="vid-card" style={{ background }}>{card}</a>
               ) : (
-                <div key={post.id} className="vid-card" style={{ background: GRADIENTS[index % GRADIENTS.length] }}>{card}</div>
+                <div key={post.id} className="vid-card" style={{ background }}>{card}</div>
               );
             })}
           </div>
@@ -160,6 +189,25 @@ export function MediaKitBody({ kit, insightAction, extra }: { kit: MediaKit; ins
           </div>
         )}
       </div>
+
+      <Modal open={Boolean(playing)} onClose={() => setPlaying(null)} title={playing ? `${playing.brand} • ${playing.title}` : ''}>
+        {playing?.embedUrl && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+            <iframe
+              key={playing.id}
+              src={playing.embedUrl}
+              title={playing.title}
+              style={{ width: '100%', maxWidth: 340, aspectRatio: '9 / 16', border: 0, borderRadius: 14, background: '#000' }}
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowFullScreen
+            />
+            <div style={{ fontSize: 12.5, color: 'var(--cp-muted)' }} className="num">
+              {compactNumber(playing.views)} {L('วิว', 'views')} • {compactNumber(playing.likes)} {L('ไลก์', 'likes')}
+              {playing.url && <> • <a href={playing.url} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 700 }}>{L(`เปิดใน ${playing.platform || 'แอป'}`, `Open in ${playing.platform || 'app'}`)}</a></>}
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -141,7 +141,8 @@ export async function tiktokVideoMetrics(accessToken: string, videoIds: string[]
 
 /** tiktok.com/@user/video/{id} → id. Short links (vm./vt.tiktok.com) are followed first. */
 export async function tiktokVideoId(url: string | null | undefined): Promise<string | null> {
-  const direct = (value: string) => value.match(/tiktok\.com\/(?:@[^/]+\/)?(?:video|photo)\/(\d+)/i)?.[1] ?? null;
+  // Short share links can expand to tiktok.com/@/video/<id> (empty username).
+  const direct = (value: string) => value.match(/tiktok\.com\/(?:@[^/]*\/)?(?:video|photo)\/(\d+)/i)?.[1] ?? null;
   if (!url) return null;
   const found = direct(url);
   if (found) return found;
