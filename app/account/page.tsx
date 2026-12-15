@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ExternalLink, Plus, Trash2, UserCircle } from 'lucide-react';
 import { useUiStore } from '@/lib/ui-store';
-import { useCategoryLabel, useT } from '@/lib/language-context';
+import { useCategoryLabel, useL, useT } from '@/lib/language-context';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,6 +20,9 @@ import {
   onboardingPlatforms,
   type AdditionalPlatform,
   type OnboardingPlatform,
+  CREATIVE_FOCUS,
+  EXPERIENCE_LEVELS,
+  STUDY_YEARS,
 } from '@/lib/creator-onboarding';
 
 // Same list as onboarding step 2 (components/auth-gate.tsx).
@@ -143,7 +146,17 @@ function CreatorProfileSetup() {
     contentCategories: [] as string[],
     isScholarshipStudent: false,
     additionalPlatforms: [] as ExtraPlatformForm[],
+    nickname: '',
+    studyYear: '',
+    phoneNumber: '',
+    lineId: '',
+    creativeFocus: '',
+    experienceLevel: '',
+    hoursAvailable: '',
+    portfolioLinks: '',
+    contribution: '',
   });
+  const L = useL();
 
   useEffect(() => {
     if (!creatorProfile) return;
@@ -167,6 +180,15 @@ function CreatorProfileSetup() {
         url: extra.url,
         followers: String(extra.followers),
       })),
+      nickname: creatorProfile.nickname ?? '',
+      studyYear: creatorProfile.studyYear ?? '',
+      phoneNumber: creatorProfile.phoneNumber ?? '',
+      lineId: creatorProfile.lineId ?? '',
+      creativeFocus: creatorProfile.creativeFocus ?? '',
+      experienceLevel: creatorProfile.experienceLevel ?? '',
+      hoursAvailable: typeof creatorProfile.hoursAvailable === 'number' ? String(creatorProfile.hoursAvailable) : '',
+      portfolioLinks: creatorProfile.portfolioLinks ?? '',
+      contribution: creatorProfile.contribution ?? '',
     });
   }, [creatorProfile, sessionEmail]);
 
@@ -207,6 +229,10 @@ function CreatorProfileSetup() {
       setError(t.validationCategories);
       return;
     }
+    if (form.hoursAvailable.trim() && Number.isNaN(Number(form.hoursAvailable))) {
+      setError(L('ชั่วโมงต่อสัปดาห์ต้องเป็นตัวเลข', 'Hours per week must be a number.'));
+      return;
+    }
     const additionalPlatforms: AdditionalPlatform[] = [];
     for (const extra of form.additionalPlatforms) {
       if (!extra.handle.trim()) continue; // blank rows are just dropped
@@ -235,6 +261,15 @@ function CreatorProfileSetup() {
         contentCategories: form.contentCategories,
         isScholarshipStudent: form.isScholarshipStudent,
         additionalPlatforms,
+        nickname: form.nickname.trim(),
+        studyYear: form.studyYear,
+        phoneNumber: form.phoneNumber.trim(),
+        lineId: form.lineId.trim(),
+        creativeFocus: form.creativeFocus.trim(),
+        experienceLevel: form.experienceLevel,
+        hoursAvailable: form.hoursAvailable.trim() ? Math.round(Number(form.hoursAvailable)) : undefined,
+        portfolioLinks: form.portfolioLinks.trim(),
+        contribution: form.contribution.trim(),
       });
       setEditing(false);
       setSaved(true);
@@ -311,6 +346,29 @@ function CreatorProfileSetup() {
                       </Select>
                     </label>
                     <EditField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder={t.faculty} />
+                    <EditField label={L('ชื่อเล่น', 'Nickname')} value={form.nickname} onChange={(nickname) => setForm(current => ({ ...current, nickname }))} placeholder="Yoonie" />
+                    <label className="grid gap-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{L('ชั้นปี', 'Year of study')}</span>
+                      <Select value={form.studyYear} onValueChange={(studyYear) => { if (studyYear) setForm(current => ({ ...current, studyYear })); }}>
+                        <SelectTrigger className="h-10 w-full bg-white"><SelectValue placeholder={L('เลือกชั้นปี', 'Select year')} /></SelectTrigger>
+                        <SelectContent>{STUDY_YEARS.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </label>
+                    <EditField label={L('เบอร์โทรศัพท์', 'Phone number')} value={form.phoneNumber} onChange={(phoneNumber) => setForm(current => ({ ...current, phoneNumber }))} placeholder="08x xxx xxxx" />
+                    <EditField label="LINE ID" value={form.lineId} onChange={(lineId) => setForm(current => ({ ...current, lineId }))} placeholder="yourlineid" />
+                    <EditField label={L('งานสร้างสรรค์หลัก', 'Primary creative focus')} value={form.creativeFocus} onChange={(creativeFocus) => setForm(current => ({ ...current, creativeFocus }))} placeholder={CREATIVE_FOCUS.map(item => item.en).join(', ')} />
+                    <label className="grid gap-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{L('ระดับประสบการณ์', 'Experience level')}</span>
+                      <Select value={form.experienceLevel} onValueChange={(experienceLevel) => { if (experienceLevel) setForm(current => ({ ...current, experienceLevel })); }}>
+                        <SelectTrigger className="h-10 w-full bg-white"><SelectValue placeholder={L('เลือกระดับ', 'Select level')} /></SelectTrigger>
+                        <SelectContent>{EXPERIENCE_LEVELS.map(option => <SelectItem key={option.en} value={option.en}>{L(option.th, option.en)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </label>
+                    <EditField label={L('ชั่วโมงที่ว่างต่อสัปดาห์', 'Hours available each week')} value={form.hoursAvailable} onChange={(hoursAvailable) => setForm(current => ({ ...current, hoursAvailable }))} placeholder="10" inputMode="numeric" />
+                    <EditField label={L('ลิงก์ผลงาน / พอร์ตโฟลิโอ', 'Portfolio / content links')} value={form.portfolioLinks} onChange={(portfolioLinks) => setForm(current => ({ ...current, portfolioLinks }))} placeholder="https://..." />
+                    <div className="md:col-span-2">
+                      <EditField label={L('คุณอยากช่วยด้านไหน', 'What do you want to contribute?')} value={form.contribution} onChange={(contribution) => setForm(current => ({ ...current, contribution }))} placeholder="Campaign production, editing, research, community growth" />
+                    </div>
                     <label className="grid gap-2 md:col-span-2">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">{t.shortBio}</span>
                       <Textarea value={form.bio} onChange={(event) => setForm(current => ({ ...current, bio: event.target.value }))} placeholder={t.shortBioPlaceholder} className="min-h-24 bg-white" />

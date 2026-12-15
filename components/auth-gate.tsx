@@ -9,9 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUiStore } from '@/lib/ui-store';
-import { calculateStartingRank, onboardingContentCategories, onboardingPlatforms, type OnboardingPlatform } from '@/lib/creator-onboarding';
+import { CREATIVE_FOCUS, EXPERIENCE_LEVELS, STUDY_YEARS, calculateStartingRank, onboardingContentCategories, onboardingPlatforms, type AdditionalPlatform, type OnboardingPlatform } from '@/lib/creator-onboarding';
 import { cn } from '@/lib/utils';
-import { useCategoryLabel, useLanguage, useT } from '@/lib/language-context';
+import { useCategoryLabel, useL, useLanguage, useT } from '@/lib/language-context';
 
 type SignInRole = 'admin' | 'creator';
 
@@ -423,12 +423,26 @@ function CreatorOnboardingScreen() {
     language: '',
     province: '',
     country: '',
+    // Merged in from the rollerkluster.com sign-up form.
+    nickname: '',
+    studyYear: '',
+    phoneNumber: '',
+    lineId: '',
+    creativeFocus: [] as string[],
+    experienceLevel: '',
+    hoursAvailable: '',
+    portfolioLinks: '',
+    contribution: '',
+    otherPlatform: '' as OnboardingPlatform | '',
+    otherHandle: '',
+    otherFollowers: '',
   });
+  const L = useL();
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const suggestedRank = useMemo(() => calculateStartingRank(Number(form.followerCount) || 0), [form.followerCount]);
-  const totalSteps = 2;
+  const totalSteps = 3;
 
   useEffect(() => {
     if (hasAppliedSignupParams.current) return;
@@ -455,8 +469,24 @@ function CreatorOnboardingScreen() {
     if (step === 1) {
       if (!form.followerCount.trim() || Number.isNaN(Number(form.followerCount))) return t.validationFollowerCount;
     }
-    if (step === 2 && (!form.creatorName.trim() || !form.university || !form.faculty.trim() || !form.bio.trim())) return t.validationStep2;
-    if (step === 2 && form.categories.length === 0) return t.validationCategories;
+    if (step === 1 && form.otherPlatform && !form.otherHandle.trim()) {
+      return L('กรุณากรอกชื่อบัญชีของแพลตฟอร์มที่สอง หรือเลือก "ไม่มี"', 'Add the handle for your second platform, or choose "None".');
+    }
+    if (step === 1 && form.otherFollowers.trim() && Number.isNaN(Number(form.otherFollowers))) {
+      return L('จำนวนผู้ติดตามของแพลตฟอร์มที่สองต้องเป็นตัวเลข', 'Followers on your second platform must be a number.');
+    }
+    if (step === 2 && (!form.creatorName.trim() || !form.nickname.trim() || !form.university || !form.faculty.trim() || !form.studyYear)) {
+      return L('กรุณากรอกชื่อ ชื่อเล่น มหาวิทยาลัย คณะ และชั้นปี', 'Add your name, nickname, university, faculty and year.');
+    }
+    if (step === 2 && !form.phoneNumber.trim() && !form.lineId.trim()) {
+      return L('กรุณากรอกเบอร์โทรหรือ LINE ID อย่างน้อยหนึ่งช่องทาง', 'Add a phone number or LINE ID so the team can reach you.');
+    }
+    if (step === 3 && form.categories.length === 0) return t.validationCategories;
+    if (step === 3 && !form.experienceLevel) return L('กรุณาเลือกระดับประสบการณ์', 'Choose your experience level.');
+    if (step === 3 && form.hoursAvailable.trim() && Number.isNaN(Number(form.hoursAvailable))) {
+      return L('ชั่วโมงต่อสัปดาห์ต้องเป็นตัวเลข', 'Hours per week must be a number.');
+    }
+    if (step === 3 && !form.bio.trim()) return L('กรุณาเขียนแนะนำตัวสั้น ๆ', 'Add a short bio.');
     return '';
   };
 
@@ -498,6 +528,23 @@ function CreatorOnboardingScreen() {
         language: form.language.trim() || undefined,
         province: form.province.trim() || undefined,
         country: form.country.trim() || undefined,
+        additionalPlatforms: form.otherPlatform && form.otherHandle.trim()
+          ? [{
+              platform: form.otherPlatform,
+              handle: form.otherHandle.trim(),
+              url: '',
+              followers: Number(form.otherFollowers) || 0,
+            } satisfies AdditionalPlatform]
+          : undefined,
+        nickname: form.nickname.trim(),
+        studyYear: form.studyYear,
+        phoneNumber: form.phoneNumber.trim(),
+        lineId: form.lineId.trim(),
+        creativeFocus: form.creativeFocus.join(', '),
+        experienceLevel: form.experienceLevel,
+        hoursAvailable: form.hoursAvailable.trim() ? Math.round(Number(form.hoursAvailable)) : undefined,
+        portfolioLinks: form.portfolioLinks.trim(),
+        contribution: form.contribution.trim(),
       });
     } catch (onboardingError) {
       console.error('CREATOR ONBOARDING FORM SUBMIT FAILED', onboardingError);
@@ -526,8 +573,8 @@ function CreatorOnboardingScreen() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-2">
               <span className="text-sm font-semibold text-foreground">{t.primaryPlatform}</span>
-              <Select value={form.platform} onValueChange={(platform) => setForm(current => ({ ...current, platform: platform as OnboardingPlatform }))}>
-                <SelectTrigger className="h-11 bg-white"><SelectValue placeholder={t.choosePlatform} /></SelectTrigger>
+              <Select value={form.platform} onValueChange={(platform) => { if (platform) setForm(current => ({ ...current, platform: platform as OnboardingPlatform })); }}>
+                <SelectTrigger className="h-11 w-full bg-white"><SelectValue placeholder={t.choosePlatform}>{form.platform}</SelectValue></SelectTrigger>
                 <SelectContent>{onboardingPlatforms.map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}</SelectContent>
               </Select>
             </label>
@@ -555,18 +602,67 @@ function CreatorOnboardingScreen() {
             />
             {proofFile && <span className="text-xs font-semibold text-primary">{proofFile.name}</span>}
           </label>
+          <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
+            <label className="grid gap-2">
+              <span className="text-sm font-semibold text-foreground">{L('แพลตฟอร์มอื่น', 'Other platform')}</span>
+              <Select value={form.otherPlatform || 'none'} onValueChange={(value) => { if (value) setForm(current => ({ ...current, otherPlatform: value === 'none' ? '' : value as OnboardingPlatform })); }}>
+                <SelectTrigger className="h-11 w-full bg-white"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{L('ไม่มี', 'None')}</SelectItem>
+                  {onboardingPlatforms.filter(platform => platform !== form.platform).map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </label>
+            {form.otherPlatform && (
+              <>
+                <OnboardingField label={L('ชื่อบัญชี', 'Handle')} value={form.otherHandle} onChange={(otherHandle) => setForm(current => ({ ...current, otherHandle }))} placeholder="@yourhandle" />
+                <OnboardingField label={L('ผู้ติดตาม', 'Followers')} value={form.otherFollowers} onChange={(otherFollowers) => setForm(current => ({ ...current, otherFollowers }))} placeholder="2500" inputMode="numeric" />
+              </>
+            )}
+          </div>
         </div>
       </div>
     ),
     2: (
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <OnboardingField label={t.creatorName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Yoonie" />
+          <OnboardingField label={t.creatorName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Yunn Yamone Aung" required />
+          <OnboardingField label={L('ชื่อเล่น', 'Nickname')} value={form.nickname} onChange={(nickname) => setForm(current => ({ ...current, nickname }))} placeholder="Yoonie" required />
           <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={SIGNUP_UNIVERSITIES} />
           <OnboardingField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder="Communication Arts" required />
+          <OnboardingSelect label={L('ชั้นปี', 'Year of study')} value={form.studyYear} onChange={(studyYear) => setForm(current => ({ ...current, studyYear }))} placeholder={L('เลือกชั้นปี', 'Select year')} options={STUDY_YEARS} />
           <OnboardingSelect label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder={t.languageField} options={['Thai', 'English', 'Myanmar']} />
-          <OnboardingField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" hint="e.g. Bangkok, Samut Prakan, Chiang Mai" />
-          <OnboardingField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" hint="e.g. Thailand, Myanmar" />
+          <OnboardingField label={L('เบอร์โทรศัพท์', 'Phone number')} value={form.phoneNumber} onChange={(phoneNumber) => setForm(current => ({ ...current, phoneNumber }))} placeholder="08x xxx xxxx" />
+          <OnboardingField label="LINE ID" value={form.lineId} onChange={(lineId) => setForm(current => ({ ...current, lineId }))} placeholder="yourlineid" />
+          <OnboardingField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
+          <OnboardingField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
+          <div className="grid gap-2 sm:col-span-2">
+            <span className="text-sm font-semibold text-foreground">{t.scholarshipQuestion}</span>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: t.no, value: false },
+                { label: t.yes, value: true },
+              ].map(option => (
+                <button
+                  key={option.label}
+                  type="button"
+                  onClick={() => setForm(current => ({ ...current, isScholarshipStudent: option.value }))}
+                  className={cn(
+                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
+                    form.isScholarshipStudent === option.value ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+    3: (
+      <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
             <span className="text-sm font-semibold text-foreground">{t.contentCategories}</span>
             <div className="flex flex-wrap gap-2">
@@ -593,27 +689,25 @@ function CreatorOnboardingScreen() {
               })}
             </div>
           </div>
-          <div className="grid gap-2 sm:col-span-2">
-            <span className="text-sm font-semibold text-foreground">{t.scholarshipQuestion}</span>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: t.no, value: false },
-                { label: t.yes, value: true },
-              ].map(option => (
-                <button
-                  key={option.label}
-                  type="button"
-                  onClick={() => setForm(current => ({ ...current, isScholarshipStudent: option.value }))}
-                  className={cn(
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    form.isScholarshipStudent === option.value ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground',
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChipChoice
+            label={L('งานสร้างสรรค์หลักของคุณ', 'Primary creative focus')}
+            multiple
+            options={CREATIVE_FOCUS.map(item => ({ value: item.en, label: L(item.th, item.en) }))}
+            value={form.creativeFocus}
+            onChange={(creativeFocus) => setForm(current => ({ ...current, creativeFocus }))}
+          />
+          <ChipChoice
+            label={L('ระดับประสบการณ์', 'Experience level')}
+            options={EXPERIENCE_LEVELS.map(item => ({ value: item.en, label: L(item.th, item.en) }))}
+            value={form.experienceLevel ? [form.experienceLevel] : []}
+            onChange={(values) => setForm(current => ({ ...current, experienceLevel: values[0] ?? '' }))}
+          />
+          <OnboardingField label={L('ชั่วโมงที่ว่างต่อสัปดาห์', 'Hours available each week')} value={form.hoursAvailable} onChange={(hoursAvailable) => setForm(current => ({ ...current, hoursAvailable }))} placeholder="10" inputMode="numeric" />
+          <OnboardingField label={L('ลิงก์ผลงาน / พอร์ตโฟลิโอ', 'Portfolio / content links')} value={form.portfolioLinks} onChange={(portfolioLinks) => setForm(current => ({ ...current, portfolioLinks }))} placeholder="https://..." />
+          <label className="grid gap-2 sm:col-span-2">
+            <span className="text-sm font-semibold text-foreground">{L('คุณอยากช่วยด้านไหน', 'What do you want to contribute?')}</span>
+            <Input value={form.contribution} onChange={(event) => setForm(current => ({ ...current, contribution: event.target.value }))} placeholder={L('ถ่ายทำแคมเปญ ตัดต่อ รีเสิร์ช สร้างคอมมูนิตี้', 'Campaign production, editing, research, community growth')} className="h-11 bg-white" />
+          </label>
         </div>
         <label className="grid gap-2">
           <span className="text-sm font-semibold text-foreground">{t.shortBio}</span>
@@ -717,6 +811,49 @@ function OnboardingField({
 // Universities offered at sign-up (creators and brand / campaign managers).
 const SIGNUP_UNIVERSITIES = ['Assumption University', 'Khon Kaen University', 'Chiang Mai University'];
 
+function ChipChoice({
+  label,
+  options,
+  value,
+  onChange,
+  multiple = false,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  multiple?: boolean;
+}) {
+  return (
+    <div className="grid gap-2 sm:col-span-2">
+      <span className="text-sm font-semibold text-foreground">{label}</span>
+      <div className="flex flex-wrap gap-2">
+        {options.map(option => {
+          const selected = value.includes(option.value);
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(
+                multiple
+                  ? (selected ? value.filter(item => item !== option.value) : [...value, option.value])
+                  : (selected ? [] : [option.value]),
+              )}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-sm font-semibold transition',
+                selected ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground',
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function OnboardingSelect({
   label,
   value,
@@ -733,8 +870,9 @@ function OnboardingSelect({
   return (
     <label className="grid gap-2">
       <span className="text-sm font-semibold text-foreground">{label}</span>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-11 bg-white"><SelectValue placeholder={placeholder} /></SelectTrigger>
+      {/* Radix Select inside a <form> can fire an empty value on mount; ignore it so a choice is never wiped. */}
+      <Select value={value} onValueChange={(next) => { if (next) onChange(next); }}>
+        <SelectTrigger className="h-11 w-full bg-white"><SelectValue placeholder={placeholder} /></SelectTrigger>
         <SelectContent>{options.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}</SelectContent>
       </Select>
     </label>

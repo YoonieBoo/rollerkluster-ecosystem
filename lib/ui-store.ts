@@ -36,6 +36,16 @@ type SaveCreatorOnboardingInput = {
   province?: string;
   country?: string;
   additionalPlatforms?: AdditionalPlatform[];
+  /** Questions merged in from the rollerkluster.com sign-up form. */
+  nickname?: string;
+  studyYear?: string;
+  phoneNumber?: string;
+  lineId?: string;
+  creativeFocus?: string;
+  experienceLevel?: string;
+  hoursAvailable?: number;
+  portfolioLinks?: string;
+  contribution?: string;
 };
 
 interface UiState {
@@ -339,6 +349,22 @@ export const useUiStore = create<UiState>((set, get) => ({
       creator_rank: creatorRank,
       onboarding_completed: true,
     };
+    // Only write the extra answers when they were given, so saving from a
+    // form that doesn't ask them never clears them.
+    const extras: Partial<CreatorProfileRow> = {
+      nickname: input.nickname,
+      study_year: input.studyYear,
+      phone_number: input.phoneNumber,
+      line_id: input.lineId,
+      creative_focus: input.creativeFocus,
+      experience_level: input.experienceLevel,
+      hours_available: input.hoursAvailable,
+      portfolio_links: input.portfolioLinks,
+      contribution: input.contribution,
+    };
+    for (const [key, value] of Object.entries(extras)) {
+      if (value !== undefined) (row as Record<string, unknown>)[key] = value === '' ? null : value;
+    }
 
     const { data, error } = await supabase
       .from('creator_profiles')
@@ -402,6 +428,20 @@ export const useUiStore = create<UiState>((set, get) => ({
       onboarding_completed: true,
       updated_at: new Date().toISOString(),
     };
+    const editExtras: Partial<CreatorProfileRow> = {
+      nickname: input.nickname,
+      study_year: input.studyYear,
+      phone_number: input.phoneNumber,
+      line_id: input.lineId,
+      creative_focus: input.creativeFocus,
+      experience_level: input.experienceLevel,
+      hours_available: input.hoursAvailable,
+      portfolio_links: input.portfolioLinks,
+      contribution: input.contribution,
+    };
+    for (const [key, value] of Object.entries(editExtras)) {
+      if (value !== undefined) (row as Record<string, unknown>)[key] = value === '' ? null : value;
+    }
 
     const { data, error } = await supabase
       .from('creator_profiles')

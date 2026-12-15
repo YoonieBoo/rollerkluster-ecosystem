@@ -33,7 +33,7 @@ const translations = {
 
     // Onboarding
     stepOf: (n: number, total: number) => `STEP ${n} OF ${total}`,
-    stepTitles: ['Preview your starting rank', 'Complete your creator profile'],
+    stepTitles: ['Your social profile', 'About you', 'Your creator work'],
     rankPreview: 'Rank preview',
     followersEntered: 'followers entered',
     addSocialProfile: 'Add your social profile',
@@ -439,7 +439,7 @@ const translations = {
 
     // Onboarding
     stepOf: (n: number, total: number) => `ขั้นตอนที่ ${n} จาก ${total}`,
-    stepTitles: ['ดูอันดับเริ่มต้นของคุณ', 'กรอกข้อมูลโปรไฟล์ครีเอเตอร์'],
+    stepTitles: ['โปรไฟล์โซเชียลของคุณ', 'ข้อมูลเกี่ยวกับคุณ', 'งานครีเอเตอร์ของคุณ'],
     rankPreview: 'ตัวอย่างอันดับ',
     followersEntered: 'ผู้ติดตามที่กรอก',
     addSocialProfile: 'เพิ่มโปรไฟล์โซเชียลของคุณ',

@@ -3,6 +3,22 @@ import type { CreatorRank } from './creator-performance';
 export const onboardingPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook'] as const;
 export type OnboardingPlatform = (typeof onboardingPlatforms)[number];
 
+// Sign-up questions merged in from the rollerkluster.com form (stored in English).
+export const STUDY_YEARS = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5+', 'Graduated'];
+export const CREATIVE_FOCUS = [
+  { en: 'UGC', th: 'UGC' },
+  { en: 'Short-form video', th: 'วิดีโอสั้น' },
+  { en: 'Photography', th: 'ถ่ายภาพ' },
+  { en: 'Design', th: 'ออกแบบ' },
+  { en: 'Copywriting', th: 'เขียนคอนเทนต์' },
+  { en: 'Editing', th: 'ตัดต่อ' },
+];
+export const EXPERIENCE_LEVELS = [
+  { en: 'Beginner (just starting)', th: 'มือใหม่ (เพิ่งเริ่ม)' },
+  { en: 'Intermediate (posting sometimes)', th: 'ปานกลาง (โพสต์บ้างเป็นครั้งคราว)' },
+  { en: 'Active creator (consistent)', th: 'ครีเอเตอร์ตัวจริง (โพสต์สม่ำเสมอ)' },
+];
+
 export interface AdditionalPlatform {
   platform: OnboardingPlatform;
   handle: string;
@@ -52,6 +68,15 @@ export interface CreatorProfileRecord {
   contentCategories: string[];
   isScholarshipStudent: boolean;
   platform: OnboardingPlatform;
+  nickname?: string;
+  studyYear?: string;
+  phoneNumber?: string;
+  lineId?: string;
+  creativeFocus?: string;
+  experienceLevel?: string;
+  hoursAvailable?: number;
+  portfolioLinks?: string;
+  contribution?: string;
   socialHandle: string;
   socialProfileUrl: string;
   followerCount: number;
@@ -95,6 +120,15 @@ export function normalizeCreatorProfileRow(row: CreatorProfileRow): CreatorProfi
     country: row.country ?? undefined,
     contentCategories: row.content_categories ?? [],
     isScholarshipStudent: row.is_scholarship_student ?? false,
+    nickname: row.nickname ?? undefined,
+    studyYear: row.study_year ?? undefined,
+    phoneNumber: row.phone_number ?? undefined,
+    lineId: row.line_id ?? undefined,
+    creativeFocus: row.creative_focus ?? undefined,
+    experienceLevel: row.experience_level ?? undefined,
+    hoursAvailable: row.hours_available ?? undefined,
+    portfolioLinks: row.portfolio_links ?? undefined,
+    contribution: row.contribution ?? undefined,
     platform: row.platform as OnboardingPlatform,
     socialHandle: row.social_handle,
     socialProfileUrl: row.social_profile_url,
@@ -123,6 +157,15 @@ export type CreatorProfileRow = {
   country?: string | null;
   content_categories?: string[] | null;
   is_scholarship_student?: boolean | null;
+  nickname?: string | null;
+  study_year?: string | null;
+  phone_number?: string | null;
+  line_id?: string | null;
+  creative_focus?: string | null;
+  experience_level?: string | null;
+  hours_available?: number | null;
+  portfolio_links?: string | null;
+  contribution?: string | null;
   platform: string;
   social_handle: string;
   social_profile_url: string;
