@@ -67,7 +67,9 @@ export function CreatorLeaderboard() {
             {!me && !isLoading && data && (
               <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 12 }}>{L('ทำโปรไฟล์ให้ครบเพื่อเข้าร่วมกระดานอันดับ', 'Finish your profile to join the leaderboard.')}</div>
             )}
-            <AiScanButton className="w-full" label={L('อัปเดต AI Insights', 'Update AI Insights')} />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+              <AiScanButton small label={L('อัปเดต AI Insights', 'Update AI Insights')} />
+            </div>
           </div>
         </div>
 
