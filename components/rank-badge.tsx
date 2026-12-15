@@ -16,9 +16,9 @@ const rankColors: Record<RankFamily, { outer: string; mid: string; inner: string
   silver: {
     outer: '#475569',
     mid: '#94a3b8',
-    inner: '#f7ecfb',
+    inner: '#F2EFFD',
     accent: '#f8fafc',
-    glow: '#dcb1ef',
+    glow: '#C8BCF5',
   },
   gold: {
     outer: '#92400e',

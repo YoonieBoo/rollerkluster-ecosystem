@@ -13,7 +13,7 @@ const MONTHS = {
   th: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 };
-const MIX_COLORS = ['#C377E4', '#111827', '#DCB1EF', '#16a34a', '#d97706'];
+const MIX_COLORS = ['#7457E6', '#111827', '#C8BCF5', '#16a34a', '#d97706'];
 
 type Row = {
   key: string;
@@ -248,17 +248,17 @@ function TrendChart({ values, labels, selected, onSelect }: { values: number[]; 
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="Monthly earnings" style={{ display: 'block' }}>
       <defs>
         <linearGradient id="rk-earn-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#C377E4" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#C377E4" stopOpacity="0" />
+          <stop offset="0%" stopColor="#7457E6" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#7457E6" stopOpacity="0" />
         </linearGradient>
       </defs>
       <line x1={padX} x2={width - padX} y1={bottom} y2={bottom} stroke="var(--border)" />
       <path d={area} fill="url(#rk-earn-fill)" />
-      <path d={line} fill="none" stroke="#C377E4" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="#7457E6" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {values.map((value, index) => (
         <g key={labels[index]} onClick={() => onSelect(index)} style={{ cursor: 'pointer' }}>
           <rect x={x(index) - 22} y={top - 10} width="44" height={height - top} fill="transparent" />
-          <circle cx={x(index)} cy={y(value)} r={index === selected ? 8 : 5} fill={index === selected ? '#C377E4' : '#fff'} stroke="#C377E4" strokeWidth="2.5" />
+          <circle cx={x(index)} cy={y(value)} r={index === selected ? 8 : 5} fill={index === selected ? '#7457E6' : '#fff'} stroke="#7457E6" strokeWidth="2.5" />
           <text x={x(index)} y={height - 12} textAnchor="middle" fontSize="13" fontWeight={index === selected ? 800 : 500} fill={index === selected ? 'var(--text)' : 'var(--cp-muted)'}>{labels[index]}</text>
           <title>{`${labels[index]}: ฿${value.toLocaleString('en-US')}`}</title>
         </g>

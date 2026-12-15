@@ -22,7 +22,7 @@ export const PLATFORM_GRADIENT: Record<string, string> = {
   Facebook: 'linear-gradient(135deg,#1d4ed8,#312e81)',
   YouTube: 'linear-gradient(135deg,#059669,#064e3b)',
 };
-export const FALLBACK_GRADIENT = 'linear-gradient(135deg,#C377E4,#6B2A8A)';
+export const FALLBACK_GRADIENT = 'linear-gradient(135deg,#7457E6,#3B2A9E)';
 
 export function CreatorApproved() {
   const L = useL();

@@ -87,7 +87,7 @@ export default function AnalyticsPage() {
                     <YAxis tickLine={false} axisLine={false} />
                     <Tooltip />
                     <Area type="monotone" dataKey="completion" stroke="#4f46e5" fill="#c7d2fe" />
-                    <Area type="monotone" dataKey="matches" stroke="#C377E4" fill="#f7ecfb" />
+                    <Area type="monotone" dataKey="matches" stroke="#7457E6" fill="#F2EFFD" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
