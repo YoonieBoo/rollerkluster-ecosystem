@@ -83,14 +83,12 @@ export function CreatorSubmissions() {
             <div key={job.engagement.id} className="subt-row" role="row">
               <div className="subt-cell subt-campaign">
                 <div className="subt-title">{job.campaign.title}</div>
-                {job.campaign.briefReady !== false && <div className="subt-desc">{job.campaign.description}</div>}
               </div>
 
               <div className="subt-cell subt-brand">
                 <div className="brand-sq">{initialsOf(job.campaign.brand)}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="subt-brand-name">{job.campaign.brand}</div>
-                  <div className="subt-brand-sub">{job.campaign.targetNiches[0] ?? ''}</div>
                 </div>
               </div>
 
