@@ -143,10 +143,11 @@ export function CreatorCampaigns() {
                 </div>
                 <div className="cmp-due">{L('ครบกำหนด', 'Due')} {formatDay(dueOf(campaign), lang)}</div>
               </div>
-              <div className="cmp-flag">
-                {!ready && <span className="pill pill-amber">{L('บรีฟกำลังมา', 'Brief coming soon')}</span>}
-                {isPending && <span className="pill pill-blue">{L('รอแบรนด์พิจารณา', 'Pending review')}</span>}
-              </div>
+              {isPending && (
+                <div className="cmp-flag">
+                  <span className="pill pill-blue">{L('รอแบรนด์พิจารณา', 'Pending review')}</span>
+                </div>
+              )}
               <div className="cmp-name">{campaign.title}</div>
               {ready
                 ? <p className="cmp-desc">{campaign.description}</p>

@@ -936,3 +936,6 @@
   .cp .cmp-select { flex: 1 1 auto; } .cp .cmp-select select { width: 100%; }
 }
 .cp .brand-sq, .cp .horiz-icon, .cp .avatar { line-height: 1; }
+.cp .cmp-name { margin-top: 18px; }
+.cp .cmp-flag + .cmp-name { margin-top: 0; }
+.cp .cmp-flag { min-height: 0; }
