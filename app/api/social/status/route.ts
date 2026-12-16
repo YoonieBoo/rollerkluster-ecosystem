@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const row = (data ?? []).find(item => item.platform === platform);
     return [platform, {
       // "configured" = a creator can start connecting now (keys set AND the app is approved).
-      configured: isPlatformConfigured(platform) && isConnectLive(platform),
+      configured: isPlatformConfigured(platform) && isConnectLive(platform, user.email),
       connected: Boolean(row),
       username: row?.username ?? null,
       followerCount: row?.follower_count ?? null,

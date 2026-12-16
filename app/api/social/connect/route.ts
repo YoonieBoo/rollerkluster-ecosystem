@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => ({})) as { platform?: string; returnTo?: string };
   if (!isSocialPlatform(body.platform)) return NextResponse.json({ error: 'Unknown platform.' }, { status: 400 });
-  if (!isPlatformConfigured(body.platform) || !isConnectLive(body.platform)) {
+  if (!isPlatformConfigured(body.platform) || !isConnectLive(body.platform, caller.value.user.email)) {
     return NextResponse.json({ error: 'This connection is not available yet.' }, { status: 503 });
   }
 

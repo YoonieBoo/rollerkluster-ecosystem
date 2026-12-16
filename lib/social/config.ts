@@ -8,6 +8,7 @@
 //   SOCIAL_TOKEN_SECRET   long random string; encrypts stored tokens and signs login state
 //   CRON_SECRET           long random string; Vercel sends it to the daily sync job
 //   SITE_URL              optional, defaults to the production URL below
+//   SOCIAL_CONNECT_TESTERS  comma-separated emails that can connect while in review
 //   TIKTOK_CONNECT_LIVE, INSTAGRAM_CONNECT_LIVE
 //                         set to "true" once TikTok / Meta have approved the app.
 //                         Until then new creators see "Coming soon" instead of a
@@ -47,9 +48,16 @@ export function isPlatformConfigured(platform: SocialPlatform) {
   return Boolean(tiktokConfig.clientKey && tiktokConfig.clientSecret);
 }
 
-/** New connections are open to everyone (app approved by TikTok / Meta). */
-export function isConnectLive(platform: SocialPlatform) {
-  return env(platform === 'tiktok' ? 'TIKTOK_CONNECT_LIVE' : 'INSTAGRAM_CONNECT_LIVE').toLowerCase() === 'true';
+/**
+ * Whether this person may start a new connection: everyone once the app is
+ * approved (…_CONNECT_LIVE=true), or only the emails in SOCIAL_CONNECT_TESTERS
+ * (comma-separated) while the app is still in review — for recording the demo
+ * video and for the platform's reviewers.
+ */
+export function isConnectLive(platform: SocialPlatform, email?: string | null) {
+  if (env(platform === 'tiktok' ? 'TIKTOK_CONNECT_LIVE' : 'INSTAGRAM_CONNECT_LIVE').toLowerCase() === 'true') return true;
+  const testers = env('SOCIAL_CONNECT_TESTERS').toLowerCase().split(',').map(item => item.trim()).filter(Boolean);
+  return Boolean(email && testers.includes(email.trim().toLowerCase()));
 }
 
 export const isSocialPlatform = (value: unknown): value is SocialPlatform =>
