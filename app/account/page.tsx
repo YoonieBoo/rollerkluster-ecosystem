@@ -320,7 +320,7 @@ function CreatorProfileSetup() {
                     <EditField label={t.userName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Your display name" />
                     <label className="grid gap-2">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">{t.primaryPlatform}</span>
-                      <Select value={form.platform} onValueChange={(platform) => setForm(current => ({ ...current, platform: platform as OnboardingPlatform }))}>
+                      <Select value={form.platform} onValueChange={(platform) => { if (platform) setForm(current => ({ ...current, platform: platform as OnboardingPlatform })); }}>
                         <SelectTrigger className="h-10 bg-white"><SelectValue placeholder={t.choosePlatform} /></SelectTrigger>
                         <SelectContent>{onboardingPlatforms.map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}</SelectContent>
                       </Select>
@@ -336,7 +336,7 @@ function CreatorProfileSetup() {
                     <EditField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
                     <label className="grid gap-2">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">{t.university}</span>
-                      <Select value={form.university} onValueChange={(university) => setForm(current => ({ ...current, university }))}>
+                      <Select value={form.university} onValueChange={(university) => { if (university) setForm(current => ({ ...current, university })); }}>
                         <SelectTrigger className="h-10 bg-white"><SelectValue placeholder={t.university} /></SelectTrigger>
                         <SelectContent>
                           {[...new Set([...universityOptions, ...(form.university ? [form.university] : [])])].map(option => (
@@ -422,7 +422,7 @@ function CreatorProfileSetup() {
                       </div>
                       {form.additionalPlatforms.map((extra, index) => (
                         <div key={index} className="grid gap-2 rounded-[10px] border border-border bg-white p-3 sm:grid-cols-[140px_1fr_1fr_110px_auto] sm:items-end">
-                          <Select value={extra.platform} onValueChange={(platform) => updateExtra(index, { platform: platform as OnboardingPlatform })}>
+                          <Select value={extra.platform} onValueChange={(platform) => { if (platform) updateExtra(index, { platform: platform as OnboardingPlatform }); }}>
                             <SelectTrigger className="h-10 bg-white" aria-label={t.platform}><SelectValue /></SelectTrigger>
                             <SelectContent>{onboardingPlatforms.map(platform => <SelectItem key={platform} value={platform}>{platform}</SelectItem>)}</SelectContent>
                           </Select>

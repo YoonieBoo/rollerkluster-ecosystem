@@ -352,6 +352,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     // Only write the extra answers when they were given, so saving from a
     // form that doesn't ask them never clears them.
     const extras: Partial<CreatorProfileRow> = {
+      additional_platforms: input.additionalPlatforms,
       nickname: input.nickname,
       study_year: input.studyYear,
       phone_number: input.phoneNumber,

@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase-client';
 import { useUiStore } from '@/lib/ui-store';
-import { useT } from '@/lib/language-context';
+import { useL, useT } from '@/lib/language-context';
 
 const vapidPublicKey = normalizeVapidPublicKey(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
 
@@ -17,7 +17,17 @@ type BrowserContext = {
 
 export function PushSubscriptionManager() {
   const t = useT();
-  const { activeRole, authHydrated, isAuthenticated, sessionUser } = useUiStore();
+  const { activeRole, authHydrated, isAuthenticated, sessionUser, creatorProfile } = useUiStore();
+  const L = useL();
+  // "Not now" hides the prompt for this browser session.
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    setDismissed(window.sessionStorage.getItem('rk-push-prompt-dismissed') === '1');
+  }, []);
+  const dismiss = () => {
+    window.sessionStorage.setItem('rk-push-prompt-dismissed', '1');
+    setDismissed(true);
+  };
   const [status, setStatus] = useState<PushStatus>('checking');
   const [errorMessage, setErrorMessage] = useState('');
   const [browserContext, setBrowserContext] = useState<BrowserContext>({ isIosSafari: false, isStandalone: false });
@@ -100,12 +110,13 @@ export function PushSubscriptionManager() {
     }
   };
 
-  if (!isCreatorSession || status === 'checking' || status === 'enabled') return null;
+  // Never during onboarding: it covered the form's Continue button.
+  if (!isCreatorSession || !creatorProfile?.onboardingCompleted || dismissed || status === 'checking' || status === 'enabled') return null;
 
   const isIosSafariBrowser = status === 'unsupported' && browserContext.isIosSafari && !browserContext.isStandalone;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[70] w-[min(360px,calc(100vw-2rem))] rounded-[12px] border border-border bg-white p-4 shadow-xl">
+    <div className="fixed bottom-[88px] right-4 z-[70] w-[min(360px,calc(100vw-2rem))] rounded-[12px] border border-border bg-white p-4 shadow-xl md:bottom-4">
       <div className="flex items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary">
           <Bell className="size-4" />
@@ -122,16 +133,21 @@ export function PushSubscriptionManager() {
                   : t.pushPrompt}
           </p>
           {errorMessage && <p className="mt-2 text-xs font-semibold text-red-700">{errorMessage}</p>}
-          {(status === 'ready' || status === 'error' || status === 'saving') && (
-            <Button
-              type="button"
-              className="mt-3 h-9 bg-primary text-white"
-              disabled={status === 'saving'}
-              onClick={() => void enableNotifications()}
-            >
-              {status === 'saving' ? t.pushEnabling : t.pushEnable}
+          <div className="mt-3 flex items-center gap-2">
+            {(status === 'ready' || status === 'error' || status === 'saving') && (
+              <Button
+                type="button"
+                className="h-9 bg-primary text-white"
+                disabled={status === 'saving'}
+                onClick={() => void enableNotifications()}
+              >
+                {status === 'saving' ? t.pushEnabling : t.pushEnable}
+              </Button>
+            )}
+            <Button type="button" variant="ghost" className="h-9 text-muted-foreground" disabled={status === 'saving'} onClick={dismiss}>
+              {L('ไว้ทีหลัง', 'Not now')}
             </Button>
-          )}
+          </div>
         </div>
       </div>
     </div>

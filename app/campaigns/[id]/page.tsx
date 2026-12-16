@@ -922,6 +922,9 @@ function SubmissionReview({
   const statusText = useStatusText();
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState('');
+  // "Request changes" asks the brand what to change before sending.
+  const [changesFor, setChangesFor] = useState<string | null>(null);
+  const [changesText, setChangesText] = useState('');
   if (submissions.length === 0) return null;
 
   const review = async (submissionId: string, status: Submission['status'], notes: string) => {
@@ -967,10 +970,36 @@ function SubmissionReview({
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" className="h-8 bg-primary text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'approved', bt.reviewNoteApproved)}>{bt.approve}</Button>
-                <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'changes_requested', bt.reviewNoteChanges)}>{bt.requestChanges}</Button>
-              </div>
+              {/* Only submissions waiting for review can be approved or sent back;
+                  showing the buttons on reviewed ones let them be re-reviewed by accident. */}
+              {(submission.status === 'submitted' || submission.status === 'pending_review') && changesFor !== submission.id && (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" className="h-8 bg-primary text-xs" disabled={reviewingId !== null} onClick={() => void review(submission.id, 'approved', bt.reviewNoteApproved)}>{bt.approve}</Button>
+                  <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" disabled={reviewingId !== null} onClick={() => { setChangesFor(submission.id); setChangesText(''); }}>{bt.requestChanges}</Button>
+                </div>
+              )}
+              {changesFor === submission.id && (
+                <div className="grid gap-2 lg:col-span-2">
+                  <Textarea
+                    value={changesText}
+                    onChange={(event) => setChangesText(event.target.value)}
+                    placeholder={bt.changesPlaceholder}
+                    className="min-h-20 bg-white"
+                    autoFocus
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="h-8 bg-primary text-xs"
+                      disabled={reviewingId !== null || !changesText.trim()}
+                      onClick={() => void review(submission.id, 'changes_requested', changesText.trim()).then(() => setChangesFor(null))}
+                    >
+                      {bt.sendChanges}
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 border-border bg-white text-xs" disabled={reviewingId !== null} onClick={() => setChangesFor(null)}>{bt.cancelChanges}</Button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

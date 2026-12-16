@@ -271,7 +271,7 @@ function SignUpScreen() {
             <AuthField label={t.confirmPassword} value={form.confirmPassword} onChange={(confirmPassword) => setForm(current => ({ ...current, confirmPassword }))} placeholder="Confirm password" type="password" />
             <label className="grid gap-2">
               <span className="text-xs font-semibold text-muted-foreground">{t.accountType}</span>
-              <Select value={form.role} onValueChange={(role) => setForm(current => ({ ...current, role: role as SignInRole }))}>
+              <Select value={form.role} onValueChange={(role) => { if (role) setForm(current => ({ ...current, role: role as SignInRole })); }}>
                 <SelectTrigger className="h-11 rounded-none border-x-0 border-t-0 border-border bg-white px-0 shadow-none focus:ring-0">
                   <SelectValue placeholder="Select account type" />
                 </SelectTrigger>
@@ -628,9 +628,9 @@ function CreatorOnboardingScreen() {
         <div className="grid gap-4 sm:grid-cols-2">
           <OnboardingField label={t.creatorName} value={form.creatorName} onChange={(creatorName) => setForm(current => ({ ...current, creatorName }))} placeholder="Yunn Yamone Aung" required />
           <OnboardingField label={L('ชื่อเล่น', 'Nickname')} value={form.nickname} onChange={(nickname) => setForm(current => ({ ...current, nickname }))} placeholder="Yoonie" required />
-          <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={SIGNUP_UNIVERSITIES} />
+          <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={SIGNUP_UNIVERSITIES} required />
           <OnboardingField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder="Communication Arts" required />
-          <OnboardingSelect label={L('ชั้นปี', 'Year of study')} value={form.studyYear} onChange={(studyYear) => setForm(current => ({ ...current, studyYear }))} placeholder={L('เลือกชั้นปี', 'Select year')} options={STUDY_YEARS} />
+          <OnboardingSelect label={L('ชั้นปี', 'Year of study')} value={form.studyYear} onChange={(studyYear) => setForm(current => ({ ...current, studyYear }))} placeholder={L('เลือกชั้นปี', 'Select year')} options={STUDY_YEARS} required />
           <OnboardingSelect label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder={t.languageField} options={['Thai', 'English', 'Myanmar']} />
           <OnboardingField label={L('เบอร์โทรศัพท์', 'Phone number')} value={form.phoneNumber} onChange={(phoneNumber) => setForm(current => ({ ...current, phoneNumber }))} placeholder="08x xxx xxxx" />
           <OnboardingField label="LINE ID" value={form.lineId} onChange={(lineId) => setForm(current => ({ ...current, lineId }))} placeholder="yourlineid" />
@@ -860,16 +860,21 @@ function OnboardingSelect({
   onChange,
   placeholder,
   options,
+  required = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   options: string[];
+  required?: boolean;
 }) {
   return (
     <label className="grid gap-2">
-      <span className="text-sm font-semibold text-foreground">{label}</span>
+      <span className="text-sm font-semibold text-foreground">
+        {label}
+        {required && <span className="text-primary"> *</span>}
+      </span>
       {/* Radix Select inside a <form> can fire an empty value on mount; ignore it so a choice is never wiped. */}
       <Select value={value} onValueChange={(next) => { if (next) onChange(next); }}>
         <SelectTrigger className="h-11 w-full bg-white"><SelectValue placeholder={placeholder} /></SelectTrigger>
