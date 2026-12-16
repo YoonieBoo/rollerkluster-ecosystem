@@ -240,7 +240,14 @@ export function CreatorHome() {
                 <Empty>{L('ไม่มีงานค้าง ลองดูแคมเปญที่เปิดรับอยู่', 'Nothing waiting on you. Browse open campaigns.')}</Empty>
               )}
               {queue.map(job => (
-                <div key={job.engagement.id} className="urgent-row">
+                <div
+                  key={job.engagement.id}
+                  className="urgent-row clickable"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setOpenJob(job)}
+                  onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpenJob(job); } }}
+                >
                   <div className="urgent-info">
                     <div className="urgent-meta">
                       <span>{job.campaign.brand}</span>
@@ -251,11 +258,18 @@ export function CreatorHome() {
                       {L('กำหนดส่ง', 'Due')}: {formatDay(job.deadline, lang)} • {job.campaign.targetPlatforms.slice(0, 2).join(' / ')}{job.fee ? ` • ${baht(job.fee)}` : ''}
                     </div>
                   </div>
-                  <button type="button" className="btn btn-dark btn-sm" onClick={() => setOpenJob(job)}>{L('ส่งงานต่อ', 'Continue')} →</button>
+                  <span className="urgent-chev" aria-hidden="true">›</span>
                 </div>
               ))}
               {portal.invites.slice(0, 3).map(({ engagement, campaign }) => (
-                <div key={engagement.id} className="urgent-row">
+                <div
+                  key={engagement.id}
+                  className="urgent-row clickable"
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.push('/invites')}
+                  onKeyDown={event => { if (event.key === 'Enter') router.push('/invites'); }}
+                >
                   <div className="urgent-info">
                     <div className="urgent-meta">
                       <span>{campaign.brand}</span>
@@ -266,7 +280,7 @@ export function CreatorHome() {
                       {L('กำหนดส่ง', 'Due')}: {formatDay(campaign.deadline ?? campaign.endDate, lang)}{engagement.fee ? ` • ${baht(engagement.fee)}` : ''}
                     </div>
                   </div>
-                  <Link href="/invites" className="btn btn-dark btn-sm">{L('ดูคำเชิญ', 'View Invite')} →</Link>
+                  <span className="urgent-chev" aria-hidden="true">›</span>
                 </div>
               ))}
             </div>
