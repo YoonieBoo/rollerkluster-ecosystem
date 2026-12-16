@@ -23,6 +23,7 @@ import {
   CREATIVE_FOCUS,
   EXPERIENCE_LEVELS,
   STUDY_YEARS,
+  NATIONALITIES,
 } from '@/lib/creator-onboarding';
 
 // Same list as onboarding step 2 (components/auth-gate.tsx).
@@ -148,6 +149,7 @@ function CreatorProfileSetup() {
     additionalPlatforms: [] as ExtraPlatformForm[],
     nickname: '',
     studyYear: '',
+    nationality: '',
     phoneNumber: '',
     lineId: '',
     creativeFocus: '',
@@ -182,6 +184,7 @@ function CreatorProfileSetup() {
       })),
       nickname: creatorProfile.nickname ?? '',
       studyYear: creatorProfile.studyYear ?? '',
+      nationality: creatorProfile.nationality ?? '',
       phoneNumber: creatorProfile.phoneNumber ?? '',
       lineId: creatorProfile.lineId ?? '',
       creativeFocus: creatorProfile.creativeFocus ?? '',
@@ -263,6 +266,7 @@ function CreatorProfileSetup() {
         additionalPlatforms,
         nickname: form.nickname.trim(),
         studyYear: form.studyYear,
+        nationality: form.nationality || undefined,
         phoneNumber: form.phoneNumber.trim(),
         lineId: form.lineId.trim(),
         creativeFocus: form.creativeFocus.trim(),
@@ -331,7 +335,13 @@ function CreatorProfileSetup() {
                     {creatorProfile?.verificationStatus === 'verified' && (
                       <p className="self-end rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{t.reverifyWarning}</p>
                     )}
-                    <EditField label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder="e.g. English, Thai" />
+                    <label className="grid gap-2">
+                      <span className="text-xs font-semibold uppercase text-muted-foreground">{L('สัญชาติ', 'Nationality')}</span>
+                      <Select value={form.nationality} onValueChange={(nationality) => { if (nationality) setForm(current => ({ ...current, nationality })); }}>
+                        <SelectTrigger className="h-10 w-full bg-white"><SelectValue placeholder={L('เลือกสัญชาติ', 'Select nationality')} /></SelectTrigger>
+                        <SelectContent>{NATIONALITIES.map(option => <SelectItem key={option.en} value={option.en}>{L(option.th, option.en)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </label>
                     <EditField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
                     <EditField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
                     <label className="grid gap-2">

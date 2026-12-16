@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUiStore } from '@/lib/ui-store';
-import { CREATIVE_FOCUS, EXPERIENCE_LEVELS, STUDY_YEARS, calculateStartingRank, onboardingContentCategories, onboardingPlatforms, type AdditionalPlatform, type OnboardingPlatform } from '@/lib/creator-onboarding';
+import { CREATIVE_FOCUS, EXPERIENCE_LEVELS, NATIONALITIES, STUDY_YEARS, calculateStartingRank, onboardingContentCategories, onboardingPlatforms, type AdditionalPlatform, type OnboardingPlatform } from '@/lib/creator-onboarding';
 import { cn } from '@/lib/utils';
 import { useCategoryLabel, useL, useLanguage, useT } from '@/lib/language-context';
 
@@ -426,6 +426,7 @@ function CreatorOnboardingScreen() {
     // Merged in from the rollerkluster.com sign-up form.
     nickname: '',
     studyYear: '',
+    nationality: '',
     phoneNumber: '',
     lineId: '',
     creativeFocus: [] as string[],
@@ -538,6 +539,7 @@ function CreatorOnboardingScreen() {
           : undefined,
         nickname: form.nickname.trim(),
         studyYear: form.studyYear,
+        nationality: form.nationality || undefined,
         phoneNumber: form.phoneNumber.trim(),
         lineId: form.lineId.trim(),
         creativeFocus: form.creativeFocus.join(', '),
@@ -631,32 +633,15 @@ function CreatorOnboardingScreen() {
           <OnboardingSelect label={t.university} value={form.university} onChange={(university) => setForm(current => ({ ...current, university }))} placeholder={t.university} options={SIGNUP_UNIVERSITIES} required />
           <OnboardingField label={t.faculty} value={form.faculty} onChange={(faculty) => setForm(current => ({ ...current, faculty }))} placeholder="Communication Arts" required />
           <OnboardingSelect label={L('ชั้นปี', 'Year of study')} value={form.studyYear} onChange={(studyYear) => setForm(current => ({ ...current, studyYear }))} placeholder={L('เลือกชั้นปี', 'Select year')} options={STUDY_YEARS} required />
-          <OnboardingSelect label={t.languageField} value={form.language} onChange={(language) => setForm(current => ({ ...current, language }))} placeholder={t.languageField} options={['Thai', 'English', 'Myanmar']} />
+          <label className="grid gap-2">
+            <span className="text-sm font-semibold text-foreground">{L('สัญชาติ', 'Nationality')}</span>
+            <Select value={form.nationality} onValueChange={(nationality) => { if (nationality) setForm(current => ({ ...current, nationality })); }}>
+              <SelectTrigger className="h-11 w-full bg-white"><SelectValue placeholder={L('เลือกสัญชาติ', 'Select nationality')} /></SelectTrigger>
+              <SelectContent>{NATIONALITIES.map(item => <SelectItem key={item.en} value={item.en}>{L(item.th, item.en)}</SelectItem>)}</SelectContent>
+            </Select>
+          </label>
           <OnboardingField label={L('เบอร์โทรศัพท์', 'Phone number')} value={form.phoneNumber} onChange={(phoneNumber) => setForm(current => ({ ...current, phoneNumber }))} placeholder="08x xxx xxxx" />
           <OnboardingField label="LINE ID" value={form.lineId} onChange={(lineId) => setForm(current => ({ ...current, lineId }))} placeholder="yourlineid" />
-          <OnboardingField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
-          <OnboardingField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
-          <div className="grid gap-2 sm:col-span-2">
-            <span className="text-sm font-semibold text-foreground">{t.scholarshipQuestion}</span>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: t.no, value: false },
-                { label: t.yes, value: true },
-              ].map(option => (
-                <button
-                  key={option.label}
-                  type="button"
-                  onClick={() => setForm(current => ({ ...current, isScholarshipStudent: option.value }))}
-                  className={cn(
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    form.isScholarshipStudent === option.value ? 'border-primary bg-primary text-white' : 'border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground',
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     ),

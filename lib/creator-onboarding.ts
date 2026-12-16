@@ -5,6 +5,14 @@ export type OnboardingPlatform = (typeof onboardingPlatforms)[number];
 
 // Sign-up questions merged in from the rollerkluster.com form (stored in English).
 export const STUDY_YEARS = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5+', 'Graduated'];
+export const NATIONALITIES = [
+  { en: 'Thai', th: 'ไทย' },
+  { en: 'Myanmar', th: 'เมียนมา' },
+  { en: 'Chinese', th: 'จีน' },
+  { en: 'Vietnamese', th: 'เวียดนาม' },
+  { en: 'Cambodian', th: 'กัมพูชา' },
+  { en: 'Other', th: 'อื่น ๆ' },
+];
 export const CREATIVE_FOCUS = [
   { en: 'UGC', th: 'UGC' },
   { en: 'Short-form video', th: 'วิดีโอสั้น' },
@@ -70,6 +78,7 @@ export interface CreatorProfileRecord {
   platform: OnboardingPlatform;
   nickname?: string;
   studyYear?: string;
+  nationality?: string;
   phoneNumber?: string;
   lineId?: string;
   creativeFocus?: string;
@@ -122,6 +131,7 @@ export function normalizeCreatorProfileRow(row: CreatorProfileRow): CreatorProfi
     isScholarshipStudent: row.is_scholarship_student ?? false,
     nickname: row.nickname ?? undefined,
     studyYear: row.study_year ?? undefined,
+    nationality: row.nationality ?? undefined,
     phoneNumber: row.phone_number ?? undefined,
     lineId: row.line_id ?? undefined,
     creativeFocus: row.creative_focus ?? undefined,
@@ -159,6 +169,7 @@ export type CreatorProfileRow = {
   is_scholarship_student?: boolean | null;
   nickname?: string | null;
   study_year?: string | null;
+  nationality?: string | null;
   phone_number?: string | null;
   line_id?: string | null;
   creative_focus?: string | null;

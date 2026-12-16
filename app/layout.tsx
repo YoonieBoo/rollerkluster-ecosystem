@@ -1,12 +1,24 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Noto_Sans_Thai } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { Providers } from './providers'
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const notoThai = Noto_Sans_Thai({ subsets: ['thai'], variable: '--font-thai', weight: ['400', '500', '600', '700', '800'] });
+// Fonts are stored in the project (app/fonts) instead of downloaded from
+// Google Fonts on every build — that download failing broke several builds.
+const inter = localFont({
+  src: './fonts/inter-latin-var.woff2',
+  variable: '--font-inter',
+  weight: '400 800',
+  display: 'swap',
+});
+const notoThai = localFont({
+  src: './fonts/noto-sans-thai-var.woff2',
+  variable: '--font-thai',
+  weight: '400 800',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'RollerKluster | Creator Ecosystem Platform',

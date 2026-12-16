@@ -39,6 +39,7 @@ type SaveCreatorOnboardingInput = {
   /** Questions merged in from the rollerkluster.com sign-up form. */
   nickname?: string;
   studyYear?: string;
+  nationality?: string;
   phoneNumber?: string;
   lineId?: string;
   creativeFocus?: string;
@@ -355,6 +356,7 @@ export const useUiStore = create<UiState>((set, get) => ({
       additional_platforms: input.additionalPlatforms,
       nickname: input.nickname,
       study_year: input.studyYear,
+      nationality: input.nationality,
       phone_number: input.phoneNumber,
       line_id: input.lineId,
       creative_focus: input.creativeFocus,
@@ -432,6 +434,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     const editExtras: Partial<CreatorProfileRow> = {
       nickname: input.nickname,
       study_year: input.studyYear,
+      nationality: input.nationality,
       phone_number: input.phoneNumber,
       line_id: input.lineId,
       creative_focus: input.creativeFocus,
