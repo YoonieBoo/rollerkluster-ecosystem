@@ -256,6 +256,7 @@ function CreatorProfileSetup() {
         socialProfileUrl: form.socialProfileUrl.trim(),
         followerCount,
         language: form.language.trim() || undefined,
+        // Province, country and scholarship are no longer asked; send back what was saved.
         province: form.province.trim() || undefined,
         country: form.country.trim() || undefined,
         university: form.university || undefined,
@@ -342,8 +343,6 @@ function CreatorProfileSetup() {
                         <SelectContent>{NATIONALITIES.map(option => <SelectItem key={option.en} value={option.en}>{L(option.th, option.en)}</SelectItem>)}</SelectContent>
                       </Select>
                     </label>
-                    <EditField label={t.provinceState} value={form.province} onChange={(province) => setForm(current => ({ ...current, province }))} placeholder="e.g. Bangkok" />
-                    <EditField label={t.country} value={form.country} onChange={(country) => setForm(current => ({ ...current, country }))} placeholder="e.g. Thailand" />
                     <label className="grid gap-2">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">{t.university}</span>
                       <Select value={form.university} onValueChange={(university) => { if (university) setForm(current => ({ ...current, university })); }}>
@@ -405,26 +404,6 @@ function CreatorProfileSetup() {
                         })}
                       </div>
                     </div>
-                    <div className="grid gap-2 md:col-span-2">
-                      <span className="text-xs font-semibold uppercase text-muted-foreground">{t.scholarshipQuestion}</span>
-                      <div className="flex gap-2">
-                        {[false, true].map(value => (
-                          <button
-                            key={String(value)}
-                            type="button"
-                            aria-pressed={form.isScholarshipStudent === value}
-                            onClick={() => setForm(current => ({ ...current, isScholarshipStudent: value }))}
-                            className={cn(
-                              'rounded-full border px-4 py-1.5 text-sm font-medium transition',
-                              form.isScholarshipStudent === value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-white text-muted-foreground',
-                            )}
-                          >
-                            {value ? t.yes : t.no}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     <div className="grid gap-3 rounded-[12px] border border-border bg-muted/20 p-4 md:col-span-2">
                       <div>
                         <p className="text-sm font-semibold">{t.otherPlatforms}</p>
@@ -472,9 +451,8 @@ function CreatorProfileSetup() {
                     <ProfileMetric label={t.primaryPlatform} value={creatorProfile?.platform ?? t.notConnected} />
                     <ProfileMetric label={t.socialHandle} value={creatorProfile?.socialHandle ?? t.notConnected} />
                     <ProfileMetric label={t.followerCount} value={(creatorProfile?.followerCount ?? 0).toLocaleString()} />
-                    <ProfileMetric label={t.languageField} value={creatorProfile?.language ?? '—'} />
-                    <ProfileMetric label={t.provinceState} value={creatorProfile?.province ?? '—'} />
-                    <ProfileMetric label={t.country} value={creatorProfile?.country ?? '—'} />
+                    <ProfileMetric label={L('สัญชาติ', 'Nationality')} value={creatorProfile?.nationality ? L(NATIONALITIES.find(item => item.en === creatorProfile.nationality)?.th ?? creatorProfile.nationality, creatorProfile.nationality) : '—'} />
+                    <ProfileMetric label={L('ชั้นปี', 'Year of study')} value={creatorProfile?.studyYear ?? '—'} />
                     <ProfileMetric label={t.university} value={creatorProfile?.university ?? '—'} />
                     <ProfileMetric label={t.faculty} value={creatorProfile?.faculty ?? '—'} />
                     <ProfileMetric
