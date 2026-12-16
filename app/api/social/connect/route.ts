@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/server-auth';
-import { isPlatformConfigured, isSocialPlatform } from '@/lib/social/config';
+import { isConnectLive, isPlatformConfigured, isSocialPlatform } from '@/lib/social/config';
 import { signState } from '@/lib/social/crypto';
 import { instagramAuthorizeUrl } from '@/lib/social/instagram';
 import { tiktokAuthorizeUrl } from '@/lib/social/tiktok';
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => ({})) as { platform?: string; returnTo?: string };
   if (!isSocialPlatform(body.platform)) return NextResponse.json({ error: 'Unknown platform.' }, { status: 400 });
-  if (!isPlatformConfigured(body.platform)) {
+  if (!isPlatformConfigured(body.platform) || !isConnectLive(body.platform)) {
     return NextResponse.json({ error: 'This connection is not available yet.' }, { status: 503 });
   }
 

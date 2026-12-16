@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/server-auth';
-import { isPlatformConfigured, SOCIAL_PLATFORMS } from '@/lib/social/config';
+import { isConnectLive, isPlatformConfigured, SOCIAL_PLATFORMS } from '@/lib/social/config';
 
 // The signed-in creator's Instagram / TikTok connection status (never tokens).
 export async function GET(request: Request) {
@@ -16,7 +16,8 @@ export async function GET(request: Request) {
   const platforms = Object.fromEntries(SOCIAL_PLATFORMS.map(platform => {
     const row = (data ?? []).find(item => item.platform === platform);
     return [platform, {
-      configured: isPlatformConfigured(platform),
+      // "configured" = a creator can start connecting now (keys set AND the app is approved).
+      configured: isPlatformConfigured(platform) && isConnectLive(platform),
       connected: Boolean(row),
       username: row?.username ?? null,
       followerCount: row?.follower_count ?? null,

@@ -81,7 +81,8 @@ export function SocialConnectionsCard() {
     );
   }
   // Hidden only when no platform is set up at all.
-  if (!status || !Object.values(status).some(item => item.configured || item.connected)) return null;
+  // Always shown: platforms not open yet say "Coming soon" instead of disappearing.
+  if (!status) return null;
 
   const run = async (key: string, action: () => Promise<void>) => {
     setMessage(null);

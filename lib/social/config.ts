@@ -8,6 +8,11 @@
 //   SOCIAL_TOKEN_SECRET   long random string; encrypts stored tokens and signs login state
 //   CRON_SECRET           long random string; Vercel sends it to the daily sync job
 //   SITE_URL              optional, defaults to the production URL below
+//   TIKTOK_CONNECT_LIVE, INSTAGRAM_CONNECT_LIVE
+//                         set to "true" once TikTok / Meta have approved the app.
+//                         Until then new creators see "Coming soon" instead of a
+//                         Connect button (in Sandbox / Development mode only test
+//                         users can connect). Already-connected accounts keep syncing.
 // Redirect URIs to register with each platform:
 //   {SITE_URL}/api/social/instagram/callback
 //   {SITE_URL}/api/social/tiktok/callback
@@ -40,6 +45,11 @@ export function isPlatformConfigured(platform: SocialPlatform) {
   if (!socialSecret) return false;
   if (platform === 'instagram') return Boolean(metaConfig.appId && metaConfig.appSecret);
   return Boolean(tiktokConfig.clientKey && tiktokConfig.clientSecret);
+}
+
+/** New connections are open to everyone (app approved by TikTok / Meta). */
+export function isConnectLive(platform: SocialPlatform) {
+  return env(platform === 'tiktok' ? 'TIKTOK_CONNECT_LIVE' : 'INSTAGRAM_CONNECT_LIVE').toLowerCase() === 'true';
 }
 
 export const isSocialPlatform = (value: unknown): value is SocialPlatform =>
