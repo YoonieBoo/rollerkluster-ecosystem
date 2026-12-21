@@ -320,13 +320,22 @@ function SignUpScreen() {
 
 function BackToWebsiteLink() {
   const t = useT();
+  const { lang } = useLanguage();
+  const th = lang === 'th';
   return (
-    <a
-      href="https://rollerkluster.com/"
-      className="mt-5 block text-center text-xs font-semibold text-muted-foreground hover:text-foreground"
-    >
-      {t.backToWebsite}
-    </a>
+    <div className="mt-5 space-y-2 text-center text-xs text-muted-foreground">
+      <a href="https://rollerkluster.com/" className="block font-semibold hover:text-foreground">
+        {t.backToWebsite}
+      </a>
+      <div className="flex justify-center gap-4">
+        <a href="https://rollerkluster.com/privacy" className="hover:text-foreground hover:underline">
+          {th ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
+        </a>
+        <a href="https://rollerkluster.com/terms" className="hover:text-foreground hover:underline">
+          {th ? 'ข้อกำหนดการให้บริการ' : 'Terms of Service'}
+        </a>
+      </div>
+    </div>
   );
 }
 
