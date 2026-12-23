@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Instagram, Music2, RefreshCw } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getApi, postApi } from '@/lib/api-client';
@@ -27,6 +35,7 @@ export function SocialConnectionsCard() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  const [confirming, setConfirming] = useState<Platform | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +110,7 @@ export function SocialConnectionsCard() {
     window.location.href = url;
   });
   const disconnect = (platform: Platform) => {
-    if (!window.confirm(t.socialConfirmDisconnect(LABEL[platform]))) return;
+    setConfirming(null);
     void run(`disconnect-${platform}`, async () => {
       await postApi('/api/social/disconnect', { platform });
       await load();
@@ -178,7 +187,7 @@ export function SocialConnectionsCard() {
               </div>
               <div className="flex gap-2">
                 {item.connected ? (
-                  <Button variant="outline" size="sm" className="border-border bg-white" disabled={busy !== null} onClick={() => disconnect(platform)}>
+                  <Button variant="outline" size="sm" className="border-border bg-white" disabled={busy !== null} onClick={() => setConfirming(platform)}>
                     {t.socialDisconnect}
                   </Button>
                 ) : item.configured && (
@@ -191,6 +200,23 @@ export function SocialConnectionsCard() {
           );
         })}
       </div>
+
+      <AlertDialog open={confirming !== null} onOpenChange={open => { if (!open) setConfirming(null); }}>
+        <AlertDialogContent aria-describedby={undefined} className="max-w-sm gap-5 rounded-2xl p-6">
+          <AlertDialogTitle className="text-base font-semibold leading-snug">
+            {confirming ? t.socialConfirmDisconnect(LABEL[confirming]) : ''}
+          </AlertDialogTitle>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="border-border bg-white">{t.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              onClick={() => { if (confirming) disconnect(confirming); }}
+            >
+              {t.socialDisconnect}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
