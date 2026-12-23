@@ -12,7 +12,7 @@ async function readJson(response: Response) {
   if (!response.ok || hasError) {
     const message = typeof error === 'string'
       ? `${error}${json.error_description ? `: ${json.error_description}` : ''}`
-      : error?.message;
+      : [error?.message, error?.code && `(${error.code})`].filter(Boolean).join(' ');
     throw new Error(`TikTok: ${message || `request failed (${response.status})`}`);
   }
   return json;

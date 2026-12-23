@@ -33,6 +33,8 @@ export type SyncResult = { platform: SocialPlatform; followers: number | null; p
 
 type SubmissionRow = { id: string; content_url: string | null; submission_link: string | null };
 
+const TIKTOK_RECONNECT = 'Access was removed or has expired. Please disconnect and connect TikTok again.';
+
 const platformLabel: Record<SocialPlatform, string> = { instagram: 'Instagram', tiktok: 'TikTok' };
 const urlMatchesPlatform: Record<SocialPlatform, RegExp> = { instagram: /instagram\.com/i, tiktok: /tiktok\.com/i };
 
@@ -45,8 +47,14 @@ async function freshAccessToken(admin: SupabaseClient, row: ConnectionRow): Prom
 
   // TikTok access tokens last 24h.
   if (!expiresAt || expiresAt - Date.now() < 10 * 60 * 1000) {
-    if (!row.refresh_token_enc) throw new Error('TikTok session expired. Please reconnect.');
-    const refreshed = await tiktokRefreshToken(decryptToken(row.refresh_token_enc));
+    if (!row.refresh_token_enc) throw new Error(TIKTOK_RECONNECT);
+    // Fails when the creator removed RollerKluster in TikTok, or the app's
+    // client key changed (e.g. Sandbox → Production): only reconnecting helps.
+    const refreshed = await tiktokRefreshToken(decryptToken(row.refresh_token_enc))
+      .catch(error => {
+        console.error('TIKTOK REFRESH FAILED', row.id, error);
+        throw new Error(TIKTOK_RECONNECT);
+      });
     await admin.from('social_connections').update({
       access_token_enc: encryptToken(refreshed.accessToken),
       token_expires_at: refreshed.expiresAt.toISOString(),
@@ -172,7 +180,10 @@ export async function syncConnection(admin: SupabaseClient, row: ConnectionRow):
   } catch (error) {
     result.error = error instanceof InstagramError && error.kind === 'token_invalid'
       ? 'Access was removed or has expired. Please disconnect and connect Instagram again.'
-      : error instanceof Error ? error.message : String(error);
+      // A still-valid-looking TikTok token that TikTok no longer accepts.
+      : row.platform === 'tiktok' && error instanceof Error && /access_token_invalid|scope_not_authorized/i.test(error.message)
+        ? TIKTOK_RECONNECT
+        : error instanceof Error ? error.message : String(error);
     await admin.from('social_connections').update({ last_error: result.error.slice(0, 500) }).eq('id', row.id);
   }
   return result;
