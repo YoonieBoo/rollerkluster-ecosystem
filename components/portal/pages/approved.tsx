@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { postApi } from '@/lib/api-client';
 import { useLanguage, useL } from '@/lib/language-context';
 import { usePortal } from '@/lib/portal/use-portal';
 import { useLeaderboard, useMediaKit } from '@/lib/portal/queries';
@@ -151,7 +152,7 @@ export function CreatorApproved() {
                 <div className="switch-row" style={{ fontSize: 11.5 }}>
                   <span>
                     {item.metricsSource && item.metricsSyncedAt
-                      ? L(`อัปเดตจาก ${item.metricsSource === 'tiktok' ? 'TikTok' : 'Instagram'} ${formatDay(item.metricsSyncedAt, lang)}`, `From ${item.metricsSource === 'tiktok' ? 'TikTok' : item.metricsSource === 'instagram' ? 'Instagram' : 'you'} · ${formatDay(item.metricsSyncedAt, lang)}`)
+                      ? `${sourceLabel(item.metricsSource, L)} · ${formatDay(item.metricsSyncedAt, lang)}`
                       : L('ยังไม่มีตัวเลขอัตโนมัติ', 'No synced numbers yet')}
                   </span>
                 </div>
@@ -182,7 +183,9 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Record<MetricKey, string>>({ views: '', likes: '', comments: '', shares: '', saves: '' });
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
   if (!submission) return null;
   const campaign = portal.campaignById.get(submission.campaignId);
@@ -199,6 +202,33 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
     setForm(Object.fromEntries(METRIC_KEYS.map(key => [key, typeof submission[key] === 'number' ? String(submission[key]) : ''])) as Record<MetricKey, string>);
     setError('');
     setEditing(true);
+  };
+
+  // Screenshot of the post's Insights → AI reads the numbers into the form;
+  // the creator checks them and presses Save.
+  const readScreenshot = async (file: File) => {
+    setError('');
+    setReading(true);
+    try {
+      const image = await shrinkImage(file);
+      const { metrics } = await postApi<{ metrics: Record<MetricKey, number | null> }>('/api/submissions/metrics/screenshot', { submissionId: submission.id, image });
+      setForm(current => {
+        const next = { ...current };
+        for (const key of METRIC_KEYS) if (typeof metrics[key] === 'number') next[key] = String(metrics[key]);
+        return next;
+      });
+      toast(L('อ่านตัวเลขแล้ว ตรวจสอบแล้วกดบันทึก', 'Numbers filled in. Check them, then Save.'));
+    } catch (readError) {
+      const message = readError instanceof Error ? readError.message : '';
+      setError(message.startsWith('No post numbers')
+        ? L('ไม่พบตัวเลขของโพสต์ ใช้ภาพหน้าจอจากหน้าข้อมูลเชิงลึก (Insights) ของโพสต์', message)
+        : message.startsWith('Could not read') || !message
+          ? L('อ่านภาพไม่สำเร็จ ลองอีกครั้งหรือกรอกตัวเลขเอง', 'Could not read the screenshot. Try again, or type the numbers in.')
+          : message);
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
   };
 
   const save = async () => {
@@ -262,8 +292,14 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
 
       {editing && (
         <div style={{ padding: '4px 0', marginBottom: 14 }}>
-          <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 10 }}>
-            {L('กรอกตัวเลขจากหน้าสถิติของโพสต์ (เว้นว่างได้ถ้าไม่มี)', 'Copy the numbers from the post’s insights (leave blank if not shown).')}
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: 'var(--cp-muted)' }}>
+              {L('กรอกตัวเลขจากหน้าสถิติของโพสต์ (เว้นว่างได้ถ้าไม่มี)', 'Copy the numbers from the post’s insights (leave blank if not shown).')}
+            </div>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={event => { const file = event.target.files?.[0]; if (file) void readScreenshot(file); }} />
+            <button type="button" className="btn btn-outline btn-sm" disabled={reading || saving} onClick={() => fileRef.current?.click()}>
+              {reading ? L('กำลังอ่านภาพ…', 'Reading…') : L('อ่านจากภาพหน้าจอ', 'Fill from screenshot')}
+            </button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(100px,1fr))', gap: 8 }}>
             {METRIC_KEYS.map(key => (
@@ -275,7 +311,7 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
           </div>
           {error && <div style={{ color: 'var(--red)', fontSize: 12, fontWeight: 600, marginTop: 8 }}>{error}</div>}
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <button type="button" className="btn btn-brand btn-sm" disabled={saving} onClick={() => void save()}>{saving ? L('กำลังบันทึก…', 'Saving…') : L('บันทึก', 'Save')}</button>
+            <button type="button" className="btn btn-brand btn-sm" disabled={saving || reading} onClick={() => void save()}>{saving ? L('กำลังบันทึก…', 'Saving…') : L('บันทึก', 'Save')}</button>
             <button type="button" className="btn btn-outline btn-sm" disabled={saving} onClick={() => setEditing(false)}>{L('ยกเลิก', 'Cancel')}</button>
           </div>
         </div>
@@ -298,4 +334,25 @@ function ApprovedDetails({ submission, onClose }: { submission: Submission | nul
       </div>
     </Modal>
   );
+}
+
+/** Where a post's numbers came from. */
+function sourceLabel(source: string | undefined, L: (th: string, en: string) => string) {
+  if (source === 'tiktok') return L('จาก TikTok', 'From TikTok');
+  if (source === 'instagram') return L('จาก Instagram', 'From Instagram');
+  if (source === 'instagram_public') return L('ไลก์และคอมเมนต์จาก Instagram', 'Likes & comments from Instagram');
+  if (source === 'reviewer') return L('กรอกโดยแบรนด์', 'Entered by reviewer');
+  return L('กรอกโดยคุณ', 'Entered by you');
+}
+
+/** Shrink a screenshot to ≤1600px JPEG so it uploads quickly and stays under the size limit. */
+async function shrinkImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.88);
 }

@@ -39,15 +39,14 @@ export function ConnectAccountsPrompt() {
       const wasDismissed = window.sessionStorage.getItem(DISMISSED_KEY) === '1';
       setDismissed(wasDismissed);
       if (available && !anyConnected && !wasDismissed) setOpen(true);
-      if (anyConnected) {
-        // Pull fresh numbers for any newly approved posts; show them by
-        // reloading once per session if anything changed.
-        const refreshed = await postApi<{ results?: { postsUpdated: number }[] }>('/api/social/refresh', {}).catch(() => null);
-        const updated = (refreshed?.results ?? []).some(item => item.postsUpdated > 0);
-        if (updated && window.sessionStorage.getItem(RELOADED_KEY) !== '1') {
-          window.sessionStorage.setItem(RELOADED_KEY, '1');
-          window.location.reload();
-        }
+      // Pull fresh numbers for any newly approved posts (connected accounts,
+      // or public Instagram likes / comments); show them by reloading once
+      // per session if anything changed.
+      const refreshed = await postApi<{ results?: { postsUpdated: number }[]; publicInstagram?: { postsUpdated: number } | null }>('/api/social/refresh', {}).catch(() => null);
+      const updated = (refreshed?.results ?? []).some(item => item.postsUpdated > 0) || (refreshed?.publicInstagram?.postsUpdated ?? 0) > 0;
+      if (updated && window.sessionStorage.getItem(RELOADED_KEY) !== '1') {
+        window.sessionStorage.setItem(RELOADED_KEY, '1');
+        window.location.reload();
       }
     } catch (loadError) {
       console.error('SOCIAL STATUS LOAD FAILED', loadError);

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getRequestUser } from '@/lib/server-auth';
-import { CONNECTION_COLUMNS, syncConnection, type ConnectionRow } from '@/lib/social/sync';
+import { CONNECTION_COLUMNS, syncConnection, updateProfileFollowers, type ConnectionRow } from '@/lib/social/sync';
+import { isDiscoveryConfigured, PUBLIC_SOURCE, syncInstagramPublic } from '@/lib/social/instagram-discovery';
 
 // "Refresh now" for the signed-in creator (also called after they submit new
 // content, and when they open Approved content). At most once every 5 minutes
@@ -21,7 +22,6 @@ export async function POST(request: Request) {
     .select(`${CONNECTION_COLUMNS}, last_synced_at`)
     .eq('creator_id', user.id);
   const rows = (data ?? []) as (ConnectionRow & { last_synced_at: string | null })[];
-  if (rows.length === 0) return NextResponse.json({ ok: true, results: [] });
 
   const { data: unsynced } = await adminClient
     .from('submissions')
@@ -38,5 +38,23 @@ export async function POST(request: Request) {
   });
   const results = [];
   for (const row of due) results.push(await syncConnection(adminClient, row));
-  return NextResponse.json({ ok: true, results, skipped: rows.length - due.length });
+
+  // No connected Instagram: refresh public likes / comments by @username
+  // (at most every 5 minutes, sooner for a never-synced Instagram post).
+  let publicInstagram = null;
+  if (isDiscoveryConfigured() && !rows.some(row => row.platform === 'instagram')) {
+    const { data: recent } = await adminClient
+      .from('submissions')
+      .select('metrics_synced_at')
+      .eq('creator_ref', user.id)
+      .eq('metrics_source', PUBLIC_SOURCE)
+      .order('metrics_synced_at', { ascending: false })
+      .limit(1);
+    const last = recent?.[0]?.metrics_synced_at ? new Date(recent[0].metrics_synced_at).getTime() : 0;
+    const since = Date.now() - last;
+    if (since > MIN_INTERVAL_MS || (hasNewPost('instagram') && since > NEW_POST_INTERVAL_MS)) {
+      publicInstagram = await syncInstagramPublic(adminClient, user.id, followers => updateProfileFollowers(adminClient, user.id, 'instagram', followers));
+    }
+  }
+  return NextResponse.json({ ok: true, results, skipped: rows.length - due.length, publicInstagram });
 }

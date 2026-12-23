@@ -66,7 +66,7 @@ async function freshAccessToken(admin: SupabaseClient, row: ConnectionRow): Prom
   return accessToken;
 }
 
-async function updateProfileFollowers(admin: SupabaseClient, creatorId: string, platform: SocialPlatform, followers: number) {
+export async function updateProfileFollowers(admin: SupabaseClient, creatorId: string, platform: SocialPlatform, followers: number) {
   const { data: profile } = await admin
     .from('creator_profiles')
     .select('platform, additional_platforms')
