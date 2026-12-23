@@ -14,12 +14,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ plat
   const { platform } = await params;
   const url = new URL(request.url);
   let returnTo: ReturnTo = 'profile';
-  const back = (creatorId: string | null, outcome: string) => {
-    const query = `?social=${encodeURIComponent(outcome)}`;
+  const back = (creatorId: string | null, outcome: string, detail?: string) => {
+    const query = `?social=${encodeURIComponent(outcome)}${detail ? `&detail=${encodeURIComponent(detail.slice(0, 200))}` : ''}`;
     if (!creatorId) return NextResponse.redirect(`${siteUrl}/dashboard${query}`);
     return NextResponse.redirect(returnTo === 'approved-content'
       ? `${siteUrl}/approved-content${query}`
-      : `${siteUrl}/creators/${creatorId}${query}#social`);
+      : `${siteUrl}/profile${query}#social`);
   };
 
   if (!isSocialPlatform(platform) || !isPlatformConfigured(platform)) return back(null, 'unavailable');
@@ -79,6 +79,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ plat
     console.error('SOCIAL CONNECT FAILED', platform, error);
     // No Instagram Creator/Business account linked to a Facebook Page was shared.
     if (error instanceof InstagramError && error.kind === 'no_instagram_page') return back(creatorId, 'no_instagram_page');
-    return back(creatorId, 'error');
+    // Pass the platform's reason along so the creator (and we) can see what went wrong.
+    return back(creatorId, 'error', error instanceof Error ? error.message : undefined);
   }
 }

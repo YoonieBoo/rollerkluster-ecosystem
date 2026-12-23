@@ -38,7 +38,8 @@ export default function CreatorProfile() {
   // A creator's own profile now lives on /profile (the media kit).
   const viewingOwnProfile = viewerRole === 'creator' && Boolean(viewerProfile) && (creatorId === viewerProfile?.userId || creatorId === 'creator-1');
   useEffect(() => {
-    if (viewingOwnProfile) router.replace('/profile');
+    // Keep ?social=… and #social so the connect result still shows.
+    if (viewingOwnProfile) router.replace(`/profile${window.location.search}${window.location.hash}`);
   }, [viewingOwnProfile, router]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarError, setAvatarError] = useState('');

@@ -67,10 +67,13 @@ export function SocialConnectionsCard() {
       unavailable: { tone: 'error', text: t.socialOutcomeUnavailable },
       error: { tone: 'error', text: t.socialOutcomeError },
     };
-    setMessage(texts[outcome] ?? texts.error);
+    const detail = new URLSearchParams(window.location.search).get('detail');
+    const picked = texts[outcome] ?? texts.error;
+    setMessage(outcome === 'error' && detail ? { ...picked, text: `${picked.text} (${detail})` } : picked);
     // Clear it from the address bar so a reload doesn't show it again.
     const url = new URL(window.location.href);
     url.searchParams.delete('social');
+    url.searchParams.delete('detail');
     window.history.replaceState(window.history.state, '', url.toString());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
