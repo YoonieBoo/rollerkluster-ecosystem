@@ -52,11 +52,12 @@ export function MediaKitSummary({ kit, actions, avatarUrl, avatarWrap }: { kit: 
           {kit.categories.map(category => <Pill key={category} tone="gray">{category}</Pill>)}
         </div>
       )}
-      <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'grid', gap: 6, fontSize: 12.5, color: 'var(--text-2)' }}>
-        {kit.engagementRate ? <div>• {L(`อัตราการมีส่วนร่วมเฉลี่ย ${kit.engagementRate}%`, `${kit.engagementRate}% Average Engagement Rate`)}</div> : null}
-        {(kit.university || kit.faculty) && <div>• {[kit.university, kit.faculty].filter(Boolean).join(' • ')}</div>}
-        {kit.province && <div>• {kit.province}</div>}
-      </div>
+      {(kit.university || kit.faculty || kit.province) && (
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'grid', gap: 6, fontSize: 12.5, color: 'var(--text-2)' }}>
+          {(kit.university || kit.faculty) && <div>• {[kit.university, kit.faculty].filter(Boolean).join(' • ')}</div>}
+          {kit.province && <div>• {kit.province}</div>}
+        </div>
+      )}
     </div>
   );
 }
