@@ -29,14 +29,16 @@ export function MediaKitSummary({ kit, actions, avatarUrl, avatarWrap }: { kit: 
   );
   return (
     <div className="card">
-      <div style={{ display: 'flex', marginBottom: 14 }}>
-        {avatarWrap ? avatarWrap(avatar) : avatar}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+        <div style={{ flexShrink: 0 }}>{avatarWrap ? avatarWrap(avatar) : avatar}</div>
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{kit.name}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--cp-muted)', marginTop: 2, overflowWrap: 'anywhere' }}>{kit.handle}</div>
+          </div>
+          <TierPill tier={kit.tier} />
+        </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 17, fontWeight: 800 }}>{kit.name}</span>
-        <TierPill tier={kit.tier} />
-      </div>
-      <div style={{ fontSize: 12.5, color: 'var(--cp-muted)', marginTop: 2, marginBottom: 14 }}>{kit.handle}</div>
       <div className="mini-stats-3" style={{ marginBottom: 14 }}>
         <div><div className="v num">{compactNumber(kit.followers)}</div><div className="l">{L('ผู้ติดตาม', 'Followers')}</div></div>
         <div><div className="v num" style={{ color: 'var(--brand)' }}>{kit.engagementRate ? `${kit.engagementRate}%` : '—'}</div><div className="l">{L('ER เฉลี่ย', 'Avg ER')}</div></div>
