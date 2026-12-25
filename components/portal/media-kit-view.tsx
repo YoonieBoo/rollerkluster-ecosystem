@@ -18,19 +18,19 @@ const GRADIENTS = [
 
 type Sort = 'latest' | 'popular' | 'oldest';
 
-/** Left profile card of the media kit. */
-export function MediaKitSummary({ kit, actions, avatarUrl, avatarAction }: { kit: MediaKit; actions?: ReactNode; avatarUrl?: string | null; avatarAction?: ReactNode }) {
+/** Left profile card of the media kit. `avatarWrap` lets the profile page turn the photo into a menu trigger. */
+export function MediaKitSummary({ kit, actions, avatarUrl, avatarWrap }: { kit: MediaKit; actions?: ReactNode; avatarUrl?: string | null; avatarWrap?: (avatar: ReactNode) => ReactNode }) {
   const L = useL();
+  const avatar = avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={avatarUrl} alt={kit.name} style={{ width: 68, height: 68, borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--brand-border)' }} />
+  ) : (
+    <div className="avatar" style={{ width: 68, height: 68, fontSize: 22 }}>{initialsOf(kit.name)}</div>
+  );
   return (
     <div className="card">
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginBottom: 14 }}>
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarUrl} alt={kit.name} style={{ width: 68, height: 68, borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--brand-border)' }} />
-        ) : (
-          <div className="avatar" style={{ width: 68, height: 68, fontSize: 22 }}>{initialsOf(kit.name)}</div>
-        )}
-        {avatarAction}
+      <div style={{ display: 'flex', marginBottom: 14 }}>
+        {avatarWrap ? avatarWrap(avatar) : avatar}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 17, fontWeight: 800 }}>{kit.name}</span>

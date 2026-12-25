@@ -12,6 +12,8 @@ import { CreatorShell } from '../shell';
 import { AiScanButton } from '../ai-scan';
 import { MediaKitBody, MediaKitSummary } from '../media-kit-view';
 import { CopyIcon } from '../icons';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Notice, SectionHead, Switch, cx, useToast } from '../ui';
 
 type Mode = 'creator' | 'brand';
@@ -27,6 +29,7 @@ export function CreatorProfilePage() {
   const [savingLink, setSavingLink] = useState(false);
   const [linkError, setLinkError] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [viewingPhoto, setViewingPhoto] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -99,14 +102,41 @@ export function CreatorProfilePage() {
             <MediaKitSummary
               kit={kit}
               avatarUrl={creatorAvatarUrl}
-              avatarAction={mode === 'creator' ? (
+              avatarWrap={mode === 'creator' ? avatar => (
                 <>
                   <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/jpg,image/webp" style={{ display: 'none' }} onChange={event => void uploadAvatar(event.target.files?.[0])} />
-                  <button type="button" className="btn btn-outline btn-sm" disabled={avatarBusy} onClick={() => fileRef.current?.click()}>
-                    {avatarBusy ? L('กำลังอัปโหลด…', 'Uploading…') : L('เปลี่ยนรูป', 'Change photo')}
-                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild disabled={avatarBusy}>
+                      <button
+                        type="button"
+                        aria-label={L('รูปโปรไฟล์', 'Profile photo')}
+                        style={{ padding: 0, border: 0, background: 'none', borderRadius: '50%', cursor: 'pointer', opacity: avatarBusy ? 0.5 : 1 }}
+                      >
+                        {avatar}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-44 rounded-xl p-1">
+                      {creatorAvatarUrl && (
+                        <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2" onSelect={() => setViewingPhoto(true)}>
+                          {L('ดูรูปโปรไฟล์', 'View photo')}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2" onSelect={() => fileRef.current?.click()}>
+                        {L('อัปโหลดรูปใหม่', 'Upload new photo')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Dialog open={viewingPhoto} onOpenChange={setViewingPhoto}>
+                    <DialogContent aria-describedby={undefined} className="w-auto max-w-[min(90vw,420px)] rounded-2xl p-6 sm:max-w-[420px]">
+                      <DialogTitle className="sr-only">{kit.name}</DialogTitle>
+                      {creatorAvatarUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={creatorAvatarUrl} alt={kit.name} style={{ width: 'min(80vw, 360px)', aspectRatio: '1', borderRadius: '50%', objectFit: 'cover' }} />
+                      )}
+                    </DialogContent>
+                  </Dialog>
                 </>
-              ) : null}
+              ) : undefined}
               actions={mode === 'creator' ? (
                 <Link href="/account" className="btn btn-outline" style={{ width: '100%' }}>{L('แก้ไขโปรไฟล์', 'Edit Profile')}</Link>
               ) : null}
