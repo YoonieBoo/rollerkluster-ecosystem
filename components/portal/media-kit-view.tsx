@@ -44,9 +44,10 @@ export function MediaKitSummary({ kit, actions, avatarUrl, avatarAction }: { kit
       </div>
       {actions}
       {kit.bio && <p style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6, margin: '14px 0 12px' }}>{kit.bio}</p>}
-      {kit.platforms.length > 0 && (
+      {(kit.platforms.length > 0 || kit.categories.length > 0) && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
           {kit.platforms.map(platform => <Pill key={platform.name} tone="gray">{platform.name}</Pill>)}
+          {kit.categories.map(category => <Pill key={category} tone="gray">{category}</Pill>)}
         </div>
       )}
       <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'grid', gap: 6, fontSize: 12.5, color: 'var(--text-2)' }}>
@@ -68,20 +69,9 @@ export function MediaKitBody({ kit, insightAction, extra }: { kit: MediaKit; ins
     const at = (value: string | null) => (value ? new Date(value).getTime() : 0);
     return sort === 'latest' ? at(b.approvedAt) - at(a.approvedAt) : at(a.approvedAt) - at(b.approvedAt);
   });
-  const firstName = kit.name;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
-      <div className="card">
-        <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>{L(`สวัสดี ฉันคือ ${firstName}`, `Hello, I'm ${firstName}`)}</div>
-        <p style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.6 }}>{kit.bio || L('ครีเอเตอร์นักศึกษาบน RollerKluster', 'Student creator on RollerKluster.')}</p>
-        {kit.categories.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
-            {kit.categories.map(category => <Pill key={category} tone="gray">{category}</Pill>)}
-          </div>
-        )}
-      </div>
-
       <div className="card">
         <SectionHead title={`${L('ผลงานวิดีโอ', 'Video Portfolio')} (${kit.posts.length})`} sub={L('คลิกที่ผลงานเพื่อเปิดโพสต์จริง', 'Click any video to open the post')}>
           <div className="filter-pills">
